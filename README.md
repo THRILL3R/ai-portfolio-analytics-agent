@@ -22,6 +22,10 @@ All companies, funds and figures in the sample data are **fictional**, generated
 Without a Gemini key, a rule-based generator answers a fixed set of question patterns and says so. Anything it
 does not recognise is reported as unsupported rather than guessed.
 
+A database answer also says in words what was queried, worked out from the SQL that ran, so you can see how your
+question was read. In the web app a short follow-up such as "and for the Quantum Systems Fund?" repeats the previous
+question for another portfolio or sector. Anything longer is treated as a new question.
+
 ## Use your own holdings
 
 In a local run of the web app, upload a CSV on the Portfolios page:
@@ -86,14 +90,18 @@ Optional:
 ## Test and evaluate
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -t .   # 631 tests, no API calls
-cd frontend; npm test; cd ..                                       # 118 tests
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -t .   # 646 tests, no API calls
+cd frontend; npm test; cd ..                                       # 119 tests
 .\.venv\Scripts\python.exe evaluate.py                             # 10 reference questions
+.\.venv\Scripts\python.exe scripts\run_benchmark.py                # 57 questions, by category
 ```
 
-The rule-based path scores [10/10](docs/EVALUATION_DETERMINISTIC.md). That generator was built around those
-questions, so the score shows the pipeline works, not how well it handles new wording. **Gemini has not been
-evaluated on the current data**; run `evaluate.py --use-llm` to measure it.
+The rule-based path scores [10/10](docs/EVALUATION_DETERMINISTIC.md) on the reference questions. That generator was
+built around them, so this shows the pipeline works, not how well it handles new wording. On the
+[57-question benchmark](docs/BENCHMARK_RULE_BASED.md), which uses its own wording, it scores **17/57**: all 7 exposure
+questions and all 10 that should be refused, and none of the 40 that need new SQL. **Gemini has not been evaluated
+on the current data**; with a valid key, run `scripts\run_benchmark.py --use-llm --runs 3` to measure it (about 180
+requests).
 
 ## Deploy
 
@@ -116,10 +124,10 @@ and should not hold real portfolio data.
 
 | Path | Contents |
 |---|---|
-| `portfolio_agent/` | Router, tools, SQL safety and verifiers |
+| `portfolio_agent/` | Router (`agent.py`, rules in `routing.py`), tools, SQL safety and verifiers |
 | `portfolio_api/`, `frontend/` | Web adapter and React app |
 | `scripts/`, `data/` | Data generator, utilities and the generated CSVs |
-| `tests/` | Python tests |
+| `tests/`, `benchmark/` | Python tests and benchmark questions |
 | `docs/` | [Technical overview](docs/PROJECT_OVERVIEW.md) and reports |
 
 ## Licence
