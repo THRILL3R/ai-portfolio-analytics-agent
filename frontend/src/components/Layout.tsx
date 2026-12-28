@@ -16,6 +16,7 @@ const NAV = [
 
 function DatasetChip() {
   const health = useHealth();
+  const uploaded = useUploadId() !== null;
   if (health.state === 'offline') {
     return (
       <span className="hidden items-center rounded-full border border-status-negative-text/40 bg-status-negative-bg px-3 py-1 text-label-md text-status-negative-text lg:inline-flex">
@@ -26,7 +27,7 @@ function DatasetChip() {
   const rows = health.state === 'ready' ? health.health.dataset_rows : null;
   return (
     <span className="hidden items-center rounded-full border border-lavender-light bg-lavender-callout px-3 py-1 text-label-md text-indigo-700 lg:inline-flex">
-      {rows ? `Sample dataset · ${rows} rows` : 'Sample dataset'}
+      {uploaded ? 'Your uploaded data' : rows ? `Sample dataset · ${rows} rows` : 'Sample dataset'}
     </span>
   );
 }

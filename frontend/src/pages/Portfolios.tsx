@@ -2,6 +2,7 @@ import { ArrowRight, DatabaseZap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { useUploadId } from '../api/upload';
 import type { ExposureResult, PerformanceRecord, PortfolioDetail, PortfolioSummary, RiskRecord } from '../api/types';
 import { BarRow, Sparkline } from '../components/charts';
 import { UploadCard } from '../components/UploadCard';
@@ -219,6 +220,7 @@ function Detail({ summary }: { summary: PortfolioSummary }) {
 }
 
 export function Portfolios() {
+  const uploaded = useUploadId() !== null;
   const [rows, setRows] = useState<PortfolioSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -236,7 +238,7 @@ export function Portfolios() {
 
   return (
     <>
-      <PageHeader crumb="Portfolios" eyebrow="Sample dataset explorer" title="Portfolio Directory & Screener">
+      <PageHeader crumb="Portfolios" eyebrow={uploaded ? 'Your portfolio explorer' : 'Sample dataset explorer'} title="Portfolio Directory & Screener">
         <span className="text-body-sm text-text-muted">
           Read-only view of the local database, loaded with a fixed query:{' '}
           <code className="rounded bg-lavender-callout px-1.5 py-0.5 font-mono text-indigo-900">SELECT portfolio_id, portfolio_name, strategy_type, target_risk_level, status, total_aum FROM portfolios</code>

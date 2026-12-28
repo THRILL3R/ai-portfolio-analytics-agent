@@ -61,6 +61,14 @@ describe('uploading a holdings file', () => {
     expect(sessionStorage.getItem('uploadId')).toBeNull();
   });
 
+  it('stops calling the data a sample while an upload is in use', async () => {
+    sessionStorage.setItem('uploadId', 'abc');
+    renderPortfolios();
+    expect(await screen.findByText('Your portfolio explorer')).toBeInTheDocument();
+    expect(screen.getByText('Your uploaded data')).toBeInTheDocument();
+    expect(screen.queryByText(/sample dataset/i)).not.toBeInTheDocument();
+  });
+
   it('offers no upload when the server has it switched off', async () => {
     enabled = false;
     renderPortfolios();
