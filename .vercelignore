@@ -30,3 +30,8 @@ docs/*
 submission
 tests
 scripts
+
+# Personal files and local notes that must not be uploaded by a manual deploy
+*.pdf
+generate_architecture_guide.py
+.rederive
