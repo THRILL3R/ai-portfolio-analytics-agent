@@ -386,12 +386,12 @@ class TestAgentRouting(unittest.TestCase):
         self.assertEqual((r["status"], r["selected_tool"]), ("success", "exposure_calculator"))
 
     def test_keyword_exposure_routing_is_unchanged(self):
-        q = "What are the sector exposures for the Tech Innovation Fund?"
+        q = "What are the sector exposures for the Quantum Systems Fund?"
         exposure = MagicMock()
         exposure.calculate.return_value = {"status": "success"}
         agent, _ = make_agent({q: mix(PORTFOLIO_ANALYTICS=0.9)}, exposure_tool=exposure)  # even if the classifier says "generic"
         agent.answer_question(q)
-        exposure.calculate.assert_called_once_with("Tech Innovation Fund")
+        exposure.calculate.assert_called_once_with("Quantum Systems Fund")
         agent.sql_tool.execute.assert_not_called()
 
     def test_q7_style_market_value_question_still_goes_to_sql_even_if_classified_as_exposure(self):
@@ -410,7 +410,7 @@ class TestAgentRouting(unittest.TestCase):
         agent.sql_tool.execute.assert_called_once_with(q)  # whole message, nothing dropped
 
     def test_mixed_help_plus_analytics_preserves_the_question(self):
-        q = "can you help me with the Growth Equity Fund holdings"
+        q = "can you help me with the Summit Leaders Fund holdings"
         agent, _ = make_agent({q: mix(CAPABILITIES=0.78, PORTFOLIO_ANALYTICS=0.62)})
         agent.sql_tool.execute.return_value = {"status": "success"}
         agent.answer_question(q)
@@ -520,7 +520,7 @@ class TestNoGeminiForLocalDecisions(unittest.TestCase):
         self.assertTrue(r["result"]["fallback_used"])
 
     def test_exposure_is_never_calculated_by_gemini(self):
-        q = "What are the sector exposures for the Tech Innovation Fund?"
+        q = "What are the sector exposures for the Quantum Systems Fund?"
         agent, _ = self.build({q: mix(SECTOR_EXPOSURE=0.9)})
         r = agent.answer_question(q)
         self.assertEqual(r["selected_tool"], "exposure_calculator")
@@ -567,7 +567,7 @@ class TestFailSafe(unittest.TestCase):
 
     def test_exposure_still_works_when_classifier_is_unavailable(self):
         agent, _ = self.broken_agent()
-        r = agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        r = agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual((r["status"], r["selected_tool"]), ("success", "exposure_calculator"))
 
     def test_existing_exact_greetings_still_work_without_the_model(self):
@@ -632,10 +632,10 @@ class TestExistingBehaviourPreserved(unittest.TestCase):
                 self.assertEqual(with_clf.answer_question(q)["status"], "success")
 
     def test_exposure_results_match_the_calculator_exactly(self):
-        q = "Calculate the sector exposure breakdown for international equity"
+        q = "Calculate the sector exposure breakdown for global horizons"
         agent = PortfolioAgent(db=self.db, sql_tool=SQLQueryTool(db=self.db, use_gemini=False), intent_classifier=make_classifier({q: mix(SECTOR_EXPOSURE=0.9)}))
         r = agent.answer_question(q)
-        calculated = ExposureCalculator(db=self.db).calculate("international equity")
+        calculated = ExposureCalculator(db=self.db).calculate("global horizons")
         verification = r["result"].pop("verification")  # added by the independent verifier; everything else is untouched
         self.assertEqual(r["result"].pop("answer_verification")["status"], "verified")  # added by the answer verifier
         self.assertEqual(r["result"], calculated)

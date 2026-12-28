@@ -37,7 +37,7 @@ export function AccessScreen({ onSuccess }: { onSuccess: () => void }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
       <div className="card w-full max-w-md p-8">
-        <img src="/logo.svg" alt="Prabhudas Lilladher" className="h-9 w-auto object-contain" />
+        <img src="/logo.svg" alt="" className="h-9 w-auto object-contain" />
         <p className="eyebrow mb-2 mt-8 flex items-center gap-2">
           <LockKeyhole size={14} aria-hidden="true" /> Reviewer access
         </p>
@@ -78,7 +78,7 @@ export function AccessScreen({ onSuccess }: { onSuccess: () => void }) {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-[11px] italic text-text-muted">Sample assessment dataset. Analytics only — not investment advice.</p>
+        <p className="mt-6 text-center text-[11px] italic text-text-muted">Sample dataset. Analytics only — not investment advice.</p>
       </div>
     </main>
   );

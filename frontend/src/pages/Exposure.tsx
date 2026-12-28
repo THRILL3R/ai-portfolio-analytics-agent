@@ -8,7 +8,7 @@ import { ScenarioWorkbench } from '../components/ScenarioWorkbench';
 import { Disclaimer, ErrorNotice, NoData, PageHeader, Pill, SegmentedToggle, Skeleton } from '../components/ui';
 import { formatPercent } from '../lib/format';
 
-const DEFAULT_PORTFOLIO = 'Balanced Portfolio';
+const DEFAULT_PORTFOLIO = 'Keystone Blend Portfolio';
 
 export function HoldingsWeightTable({ holdings }: { holdings: Holding[] }) {
   const sorted = [...holdings].sort((a, b) => b.current_weight - a.current_weight);

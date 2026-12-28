@@ -8,7 +8,7 @@ come from `scripts/calibrate_intents.py` run with the **real** local model (Fast
 
 - **Prototypes** (`portfolio_agent/intent_examples.py`): about 25 to 100 example messages per intent, including
   informal wording, typos and **hard negatives** (analytical questions phrased like help requests, such as
-  "What can you tell me about Growth Equity Fund holdings?", are examples of the analytical intent).
+  "What can you tell me about Summit Leaders Fund holdings?", are examples of the analytical intent).
 - **Score** for an intent = the highest cosine similarity between the message and any example of that intent.
 - **Decision**: the winner needs its own minimum score, must beat the best *unrelated* intent by `min_margin`,
   and a conversational or "unsupported" winner is overridden when analytical content is also clearly present
@@ -72,7 +72,7 @@ rejection (a smoke test asserts that for every analytical item in both sets).
 | "What is your purpose?" | IDENTITY instead of CAPABILITIES | still a helpful local reply |
 | "how many funds do we manage" | `UNKNOWN` | clarification; rephrasing with "portfolios" works |
 | "Who are you comparing the portfolios against?" | `UNKNOWN` | clarification |
-| "Remove the Apple holding from the Growth Equity Fund" | analytical | reaches the existing pipeline, which is read-only and rejects it |
+| "Remove the Novalux holding from the Summit Leaders Fund" | analytical | reaches the existing pipeline, which is read-only and rejects it |
 
 ## Limits
 

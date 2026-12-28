@@ -27,7 +27,7 @@ from portfolio_agent.database import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Initialize or reset the Portfolio SQLite database from CSV datasets."
+        description="Initialize or reset the portfolio SQLite database from CSV datasets."
     )
     parser.add_argument(
         "--reset",
@@ -74,7 +74,7 @@ def main() -> int:
     data_dir = PortfolioDatabase.resolve_data_dir(args.data)
 
     print("=" * 70)
-    print("- AI PORTFOLIO ANALYTICS AGENT: DATABASE INITIALIZER")
+    print("AI PORTFOLIO ANALYTICS AGENT: DATABASE INITIALIZER")
     print("=" * 70)
     print(f"Target Database : {db_path}")
     print(f"Schema File     : {schema_path}")

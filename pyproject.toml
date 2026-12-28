@@ -4,7 +4,7 @@
 # (streamlit, pandas, scipy, matplotlib, seaborn, fastembed) that would bloat the serverless bundle.
 # There is deliberately no [build-system]: nothing here is built or published as a package.
 [project]
-name = "portfolio-analytics-api"
+name = "ai-portfolio-analytics-api"
 version = "1.0.0"
 requires-python = ">=3.12"
 dependencies = [

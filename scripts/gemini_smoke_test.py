@@ -47,7 +47,7 @@ SQL_CHECKS = [
 
 def main() -> int:
     key_present = bool((os.environ.get("GEMINI_API_KEY") or "").strip())
-    print("- Gemini live smoke test")
+    print("Gemini live smoke test")
     print(f"  GEMINI_API_KEY : {'present' if key_present else 'MISSING'}")
     if not key_present:
         print("\nNot configured. Add GEMINI_API_KEY to the .env file in the project root and re-run.")

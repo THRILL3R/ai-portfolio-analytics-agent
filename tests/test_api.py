@@ -226,13 +226,12 @@ class TestEvaluationReportSelection(unittest.TestCase):
         data = self.load(final=FINAL_LIVE_REPORT, historical=LIVE_REPORT)
         self.assertEqual(data["live_generation"], {"sql_questions": 2, "by_gemini": 2, "fallbacks": 0})
 
-    def test_repository_reports_resolve_to_final_10_deterministic_10_historical_9(self):
+    def test_repository_reports_hold_only_the_deterministic_run(self):
+        # No live Gemini run has been recorded on the current sample data.
         data = load_evaluation(PROJECT_ROOT)
-        self.assertEqual((data["live"]["source"], data["live"]["score"], data["live"]["total"]), ("docs/EVALUATION_FINAL_LIVE_20261109.md", 10, 10))
         self.assertEqual((data["deterministic"]["source"], data["deterministic"]["score"]), ("docs/EVALUATION_DETERMINISTIC.md", 10))
-        self.assertEqual((data["historical_live"]["source"], data["historical_live"]["score"]), ("evaluation_report.md", 9))
-        self.assertEqual(data["live_subset"]["source"], "docs/EVALUATION_Q7_TARGETED.md")
-        self.assertEqual(data["live_generation"], {"sql_questions": 8, "by_gemini": 8, "fallbacks": 0})
+        self.assertIsNone(data["live"])
+        self.assertIsNone(data["historical_live"])
 
 
 @unittest.skipUnless(HAVE_FASTAPI, "FastAPI is not installed")
@@ -255,7 +254,7 @@ class TestApi(unittest.TestCase):
         body = self.client.get("/api/health").json()
         self.assertEqual(body["status"], "ok")
         self.assertTrue(body["database_ready"])
-        self.assertEqual(body["dataset_rows"], 603)
+        self.assertEqual(body["dataset_rows"], 16515)
         self.assertFalse(body["gemini_configured"])
         self.assertEqual(set(body), {"status", "database_ready", "dataset_rows", "llm_enabled", "gemini_configured"})
 
@@ -270,7 +269,7 @@ class TestApi(unittest.TestCase):
         self.assertFalse(body["result"]["fallback_used"])
 
     def test_exposure_question_routes_to_the_deterministic_calculator(self):
-        body = self.client.post("/api/ask", json={"question": "What are the sector exposures for the Tech Innovation Fund?"}).json()
+        body = self.client.post("/api/ask", json={"question": "What are the sector exposures for the Quantum Systems Fund?"}).json()
         self.assertEqual(body["selected_tool"], "exposure_calculator")
         self.assertEqual([(e["sector"], e["exposure_pct"]) for e in body["result"]["exposures"]], [("Technology", 100.0)])
 
@@ -290,11 +289,11 @@ class TestApi(unittest.TestCase):
 
     # --- exposure -----------------------------------------------------------------
     def test_exposure_endpoint_matches_ground_truth_and_does_not_renormalise(self):
-        intl = self.client.post("/api/exposure", json={"portfolio_name": "International Equity Fund"}).json()
+        intl = self.client.post("/api/exposure", json={"portfolio_name": "Global Horizons Fund"}).json()
         self.assertEqual({e["sector"]: e["exposure_pct"] for e in intl["exposures"]},
-                         {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0})
-        balanced = self.client.post("/api/exposure", json={"portfolio_name": "Balanced Portfolio"}).json()
-        self.assertEqual(balanced["total_equity_weight_pct"], 36.0)
+                         {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0})
+        balanced = self.client.post("/api/exposure", json={"portfolio_name": "Keystone Blend Portfolio"}).json()
+        self.assertEqual(balanced["total_equity_weight_pct"], 44.0)
         self.assertEqual(balanced["excluded_bond_holdings"], 4)
 
     def test_exposure_unknown_portfolio_is_a_structured_error(self):
@@ -306,22 +305,22 @@ class TestApi(unittest.TestCase):
     def test_portfolios_list_is_the_real_dataset(self):
         rows = self.client.get("/api/portfolios").json()
         self.assertEqual(len(rows), 13)
-        self.assertEqual(sum(r["total_aum"] for r in rows), 323_500_000)
+        self.assertEqual(sum(r["total_aum"] for r in rows), 401_500_000)
         self.assertEqual({r["status"] for r in rows}, {"Active", "Passive"})
         self.assertEqual(set(rows[0]), {"portfolio_id", "portfolio_name", "strategy_type", "target_risk_level", "status", "total_aum"})
 
     def _id(self, name):
         return next(r["portfolio_id"] for r in self.client.get("/api/portfolios").json() if r["portfolio_name"] == name)
 
-    def test_portfolio_detail_returns_real_holdings_and_only_existing_series(self):
-        growth = self.client.get(f"/api/portfolios/{self._id('Growth Equity Fund')}").json()
+    def test_portfolio_detail_returns_real_holdings_and_series(self):
+        growth = self.client.get(f"/api/portfolios/{self._id('Summit Leaders Fund')}").json()
         top = growth["holdings"][0]
-        self.assertEqual((top["symbol"], top["quantity"], top["cost_basis"]), ("AAPL", 2500.0, 438000.0))
-        self.assertEqual(len(growth["performance"]), 11)
-        self.assertEqual(len(growth["risk"]), 11)
-        esg = self.client.get(f"/api/portfolios/{self._id('ESG Sustainable Fund')}").json()
-        self.assertEqual(esg["performance"], [])
-        self.assertEqual(esg["risk"], [])
+        self.assertEqual((top["symbol"], top["quantity"], top["cost_basis"]), ("NVLX", 44397.0, 11997401.31))
+        self.assertEqual(len(growth["performance"]), 24)
+        self.assertEqual(len(growth["risk"]), 24)
+        esg = self.client.get(f"/api/portfolios/{self._id('Evergreen Impact Fund')}").json()
+        self.assertEqual(len(esg["performance"]), 24)
+        self.assertEqual(len(esg["risk"]), 24)
 
     def test_missing_portfolio_is_404_and_bad_id_is_422(self):
         self.assertEqual(self.client.get("/api/portfolios/99999").status_code, 404)

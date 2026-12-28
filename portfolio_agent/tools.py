@@ -279,7 +279,7 @@ class ExposureCalculator:
                 "Please specify a more specific name."
             )
 
-        # 3. Token-based word overlap for phrases like 'international equity' -> 'International Equity Fund'
+        # 3. Token-based word overlap for phrases like 'global horizons' -> 'Global Horizons Fund'
         all_portfolios_res = self.db.execute_read_only(
             "SELECT portfolio_id, portfolio_name FROM portfolios;"
         )

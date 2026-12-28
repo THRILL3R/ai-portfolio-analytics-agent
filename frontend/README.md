@@ -12,7 +12,7 @@ A React + Vite + TypeScript interface for the existing Python agent. It is **opt
 | About | `/about` | Static explanatory copy |
 
 Visual reference: `design-reference/` holds the original Stitch exports (HTML, screenshots and `DESIGN.md`)
-untouched. See [docs/STITCH_RECONCILIATION.md](docs/STITCH_RECONCILIATION.md) for what was kept, what was
+untouched.
 corrected and why.
 
 ## Run it
@@ -67,7 +67,7 @@ Vercel (Gemini disabled, no secrets, sample data only) is described in the root 
 ```
 frontend/
 ├── design-reference/        original Stitch exports (read-only reference)
-├── public/                  logo (copied from plindia.com's public logo asset)
+├── public/                  app logo
 ├── src/
 │   ├── api/                 typed client + types mirroring the Python response contracts
 │   ├── components/          Layout, ui primitives, DataTable, charts, exposure panels

@@ -2,8 +2,7 @@ import type { Config } from 'tailwindcss';
 
 /**
  * Design tokens from the Stitch export (design-reference/portfolio_analytics/DESIGN.md),
- * with ONE deliberate change: the typeface is Figtree (the client's real brand font, measured on
- * plindia.com), not Hanken Grotesk.
+ * with ONE deliberate change: the typeface is Figtree, not Hanken Grotesk.
  *
  * Note: the Stitch HTML applied `font-*` classes (font-family only) where the type scale was
  * intended. Here the scale is exposed as `text-*` utilities (size + line-height + weight +

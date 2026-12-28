@@ -1,14 +1,14 @@
 benchmark_id,benchmark_name,benchmark_symbol,benchmark_type,description,inception_date
-1,S&P 500 Index,SP500,Equity,Large-cap US equity benchmark,1957-03-04
-2,Bloomberg Aggregate Bond Index,AGG,Fixed Income,US investment grade bond benchmark,1976-01-01
-3,NASDAQ-100 Index,QQQ,Technology,Technology-heavy equity benchmark,1985-01-31
-4,60/40 Portfolio,60/40,Balanced,60% stocks 40% bonds allocation,1926-01-01
-5,MSCI KLD 400 Social Index,MSCI_ESG,ESG,Environmental and social governance benchmark,1990-05-01
-6,Russell 2000 Index,Russell2000,Small Cap,Small-cap US equity benchmark,1984-01-01
-7,MSCI EAFE Index,EAFE,International,Developed international equity benchmark,1969-12-31
-8,Bloomberg Barclays Aggregate,BARC_AGG,Fixed Income,Broad US bond market benchmark,1976-01-01
-9,SPDR S&P Dividend ETF,SPYD,Dividend,High dividend yield equity benchmark,2015-10-21
-10,Vanguard Emerging Markets ETF,VWO,Emerging Markets,Emerging markets equity benchmark,2005-03-04
-11,Total Stock Market Index,TOTAL_STOCK,Broad Market,Total US stock market benchmark,1992-04-27
-12,Total Bond Market Index,TOTAL_BOND,Broad Fixed Income,Total US bond market benchmark,1986-12-11
-13,Total International Index,TOTAL_INTL,International,Total international stock market benchmark,1996-05-31
+1,Broad Market 500,BM500,Equity,Large-company equity benchmark,2000-01-03
+2,Composite Bond Index,CBI,Fixed Income,Investment-grade bond benchmark,2000-01-03
+3,Tech 100,T100,Technology,Technology-heavy equity benchmark,2000-01-03
+4,Developed World ex-Home,DWX,International,Developed markets benchmark,2000-01-03
+5,Small Company 2000,SC2000,Equity,Small-company benchmark,2000-01-03
+6,Emerging Opportunity Index,EOI,International,Emerging markets benchmark,2000-01-03
+7,Sustainable Leaders,SUSL,ESG,Sustainability-screened equity benchmark,2000-01-03
+8,Dividend Payers Index,DIVP,Equity,Dividend-paying companies benchmark,2000-01-03
+9,Balanced 60/40,BAL6040,Balanced,"60% equity, 40% bond blend",2000-01-03
+10,Total Equity Market,TEQ,Equity,Whole equity market benchmark,2000-01-03
+11,Total Bond Market,TBD,Fixed Income,Whole bond market benchmark,2000-01-03
+12,Total International,TIN,International,All non-domestic equities,2000-01-03
+13,Cash Rate,CASH,Cash,Short-term cash benchmark,2000-01-03

@@ -14,9 +14,9 @@ import { formatCell, hasCurrencyColumn, humanizeColumn } from '../lib/format';
 export const SUGGESTIONS = [
   'How many portfolios do we have in total?',
   'What are the names of all active portfolios?',
-  'Show me the top 5 holdings by cost basis in the Growth Equity Fund',
-  'What are the sector exposures for the Tech Innovation Fund?',
-  'Calculate the sector exposure breakdown for international equity',
+  'Show me the top 5 holdings by cost basis in the Summit Leaders Fund',
+  'What are the sector exposures for the Quantum Systems Fund?',
+  'Calculate the sector exposure breakdown for global horizons',
 ];
 
 interface Exchange {

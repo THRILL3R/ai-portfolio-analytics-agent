@@ -78,7 +78,7 @@ export function Evaluation() {
     <>
       <PageHeader crumb="Evaluation" eyebrow="Verification benchmark" title="Agent Evaluation Dashboard">
         <span className="text-body-sm text-text-muted">
-          Static view built from the evaluator’s saved report files (<code className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-indigo-900">evaluate.py</code>). There is no evaluation API.
+          Static view built from the evaluator’s saved report files (<code className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-indigo-900">evaluate.py</code>).
         </span>
       </PageHeader>
 

@@ -216,18 +216,18 @@ class RuleBasedSQLGenerator:
         ):
             return self._q4_sql, ("High",)
 
-        # --- Q5: Show me the top 5 holdings by cost basis in the Growth Equity Fund ---
+        # --- Q5: Show me the top 5 holdings by cost basis in the Summit Leaders Fund ---
         if (
             ("top" in norm or "highest" in norm)
             and ("cost basis" in norm)
-            and ("growth equity" in norm)
+            and ("summit leaders" in norm)
         ):
             # Extract limit if specified, otherwise default to 5
             limit = 5
             limit_match = re.search(r"\b(top|highest)\s+(\d+)\b", norm)
             if limit_match:
                 limit = int(limit_match.group(2))
-            return self._q5_sql, ("Growth Equity Fund", limit)
+            return self._q5_sql, ("Summit Leaders Fund", limit)
 
         # --- Q6: What is the average current price of securities in each sector? ---
         if (
@@ -423,7 +423,7 @@ SQL structure rules (statements that break them are rejected before they reach t
     }
 
     # Categorical columns whose distinct values are given to the model so it uses
-    # exact literals ('High', not 'high'; 'International Equity Fund', etc.).
+    # exact literals ('High', not 'high'; 'Global Horizons Fund', etc.).
     _VALUE_HINT_QUERIES: Tuple[Tuple[str, str], ...] = (
         ("portfolios.portfolio_name", "SELECT DISTINCT portfolio_name FROM portfolios ORDER BY 1"),
         ("portfolios.status", "SELECT DISTINCT status FROM portfolios WHERE status IS NOT NULL ORDER BY 1"),

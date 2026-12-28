@@ -1,11 +1,11 @@
 sector_id,sector_name,sector_description,industry_group
-1,Technology,Information Technology companies including software and hardware,Tech
-2,Consumer Discretionary,Non-essential consumer goods and services,Consumer
-3,Automotive,Vehicle manufacturers and related companies,Industrial
-4,Financials,Banks insurance companies and financial services,Financial
-5,Healthcare,Pharmaceutical biotech and healthcare services,Healthcare
-6,Consumer Staples,Essential consumer goods and household products,Consumer
-7,Energy,Oil gas and renewable energy companies,Energy
-8,Industrials,Manufacturing aerospace and business services,Industrial
-9,Real Estate,REITs and real estate companies,Real Estate
-10,Utilities,Electric gas water and utility companies,Utilities
+1,Technology,"Software, hardware and digital services",Tech
+2,Consumer Discretionary,Non-essential goods and services,Consumer
+3,Automotive,Vehicle makers and suppliers,Industrial
+4,Financials,"Banks, insurers and payment services",Financial
+5,Healthcare,"Pharmaceuticals, biotech and care providers",Healthcare
+6,Consumer Staples,Everyday goods and household products,Consumer
+7,Energy,Conventional and renewable energy,Energy
+8,Industrials,"Manufacturing, aerospace and business services",Industrial
+9,Real Estate,Property owners and developers,Real Estate
+10,Utilities,"Electricity, gas and water",Utilities

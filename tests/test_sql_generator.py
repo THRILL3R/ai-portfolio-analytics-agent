@@ -181,7 +181,7 @@ class TestGeminiSQLGenerator(unittest.TestCase):
         for bogus in ("unrealized_gain_loss", "ytd_return", "value_at_risk", "benchmark_id ->"):
             self.assertNotIn(bogus, instruction)
         # Value hints read from the database
-        self.assertIn("'International Equity Fund'", instruction)
+        self.assertIn("'Global Horizons Fund'", instruction)
         self.assertIn("'High'", instruction)
         self.assertIn("'Technology'", instruction)
 
@@ -504,7 +504,7 @@ class TestHybridFallback(unittest.TestCase):
         self.assertEqual(res["model_name"], DEFAULT_GEMINI_MODEL)
         self.assertEqual(res["query_parameters"], ["High"])
         self.assertEqual(res["query_description"], "Total AUM of high-risk portfolios")
-        self.assertAlmostEqual(res["rows"][0]["total_aum"], 85_000_000.0)
+        self.assertAlmostEqual(res["rows"][0]["total_aum"], 101_000_000.0)
         for key in ("generation_method", "model_name", "fallback_used", "fallback_reason"):
             self.assertIn(key, res)
 
@@ -534,22 +534,22 @@ class TestRoutingRegressionAndSafety(unittest.TestCase):
         self.assertEqual(resp["selected_tool"], "sql_query")
 
     def test_16_regression_percentage_invested_routes_to_exposure(self):
-        """'What percentage is invested in Technology in Tech Innovation Fund?' routes to ExposureCalculator."""
-        q = "What percentage is invested in Technology in Tech Innovation Fund?"
+        """'What percentage is invested in Technology in Quantum Systems Fund?' routes to ExposureCalculator."""
+        q = "What percentage is invested in Technology in Quantum Systems Fund?"
         resp = self.agent.answer_question(q)
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "exposure_calculator")
-        self.assertEqual(resp["result"]["portfolio_name"], "Tech Innovation Fund")
+        self.assertEqual(resp["result"]["portfolio_name"], "Quantum Systems Fund")
         self.assertEqual(resp["result"]["exposures"][0]["sector"], "Technology")
         self.assertAlmostEqual(resp["result"]["exposures"][0]["exposure_pct"], 100.0, places=1)
 
     def test_17_regression_sector_allocation_routes_to_exposure(self):
-        """'Show sector allocation for International Equity' routes to ExposureCalculator."""
-        q = "Show sector allocation for International Equity"
+        """'Show sector allocation for Global Horizons' routes to ExposureCalculator."""
+        q = "Show sector allocation for Global Horizons"
         resp = self.agent.answer_question(q)
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "exposure_calculator")
-        self.assertEqual(resp["result"]["portfolio_name"], "International Equity Fund")
+        self.assertEqual(resp["result"]["portfolio_name"], "Global Horizons Fund")
         self.assertEqual(len(resp["result"]["exposures"]), 4)
 
     def test_18_exposure_calculator_never_calls_gemini(self):
@@ -557,7 +557,7 @@ class TestRoutingRegressionAndSafety(unittest.TestCase):
         calc = ExposureCalculator(db=self.db)
         self.assertFalse(hasattr(calc, "gemini_generator"))
         self.assertFalse(hasattr(calc, "generator"))
-        res = calc.calculate("Tech Innovation Fund")
+        res = calc.calculate("Quantum Systems Fund")
         self.assertEqual(res["status"], "success")
         self.assertEqual(res["tool"], "exposure_calculator")
 
@@ -675,15 +675,15 @@ class TestExposureNoRenormalization(unittest.TestCase):
         self.assertIsNone(res["error"])
 
     def test_47_ground_truth_q9_tech_innovation(self):
-        res = self.real_calc.calculate("Tech Innovation Fund")
+        res = self.real_calc.calculate("Quantum Systems Fund")
         self.assertEqual([(e["sector"], round(e["exposure_pct"], 4)) for e in res["exposures"]], [("Technology", 100.0)])
 
     def test_48_ground_truth_q10_international_equity(self):
-        res = self.real_calc.calculate("international equity")
-        self.assertEqual(res["portfolio_name"], "International Equity Fund")
+        res = self.real_calc.calculate("global horizons")
+        self.assertEqual(res["portfolio_name"], "Global Horizons Fund")
         got = {e["sector"]: round(e["exposure_pct"], 4) for e in res["exposures"]}
         self.assertEqual(
-            got, {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0}
+            got, {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0}
         )
 
 

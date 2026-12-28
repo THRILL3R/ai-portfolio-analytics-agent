@@ -32,7 +32,7 @@ class TestPortfolioDatabase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Set up a temporary directory and build a test database once for read tests."""
-        cls.temp_dir = tempfile.mkdtemp(prefix="test_")
+        cls.temp_dir = tempfile.mkdtemp(prefix="portfolio_test_")
         cls.db_path = Path(cls.temp_dir) / "test_portfolio.db"
         cls.schema_path = PortfolioDatabase.resolve_schema_path()
         cls.data_dir = PortfolioDatabase.resolve_data_dir()
@@ -71,8 +71,8 @@ class TestPortfolioDatabase(unittest.TestCase):
             self.assertIn(tbl, tables, f"Expected table '{tbl}' was not found in the database.")
         self.assertEqual(len(tables), 9, "Exactly 9 user tables must exist in the database.")
 
-    def test_03_all_603_expected_records(self):
-        """Verify that every table contains its exact expected record count, summing to 603."""
+    def test_03_all_16515_expected_records(self):
+        """Verify that every table contains its exact expected record count, summing to 16515."""
         conn = sqlite3.connect(str(self.db_path))
         cursor = conn.cursor()
         total_records = 0
@@ -89,7 +89,7 @@ class TestPortfolioDatabase(unittest.TestCase):
 
         conn.close()
         self.assertEqual(total_records, TOTAL_EXPECTED_RECORDS)
-        self.assertEqual(total_records, 603)
+        self.assertEqual(total_records, 16515)
 
     def test_04_zero_foreign_key_violations(self):
         """Verify that PRAGMA foreign_key_check returns zero violations."""
@@ -169,7 +169,7 @@ class TestPortfolioDatabase(unittest.TestCase):
         """
         join_result = self.db.execute_read_only(join_query)
         self.assertEqual(join_result["row_count"], 8)
-        self.assertIn("AAPL", [r["symbol"] for r in join_result["rows"]])
+        self.assertIn("NVLX", [r["symbol"] for r in join_result["rows"]])
 
     def test_09_successful_with_query_execution(self):
         """Verify executing complex queries with Common Table Expressions (WITH / CTE)."""
@@ -185,7 +185,7 @@ class TestPortfolioDatabase(unittest.TestCase):
         result = self.db.execute_read_only(cte_query)
         self.assertEqual(result["row_count"], 1)
         self.assertEqual(result["rows"][0]["high_risk_count"], 4)
-        self.assertEqual(result["rows"][0]["total_high_risk_aum"], 85000000.0)
+        self.assertEqual(result["rows"][0]["total_high_risk_aum"], 101000000.0)
 
     def test_10_rejection_of_delete_and_drop(self):
         """Verify that DELETE and DROP statements are strictly rejected."""
@@ -239,9 +239,9 @@ class TestPortfolioDatabase(unittest.TestCase):
         self.assertEqual(second_result["status"], "already_initialized")
         self.assertFalse(second_result["rebuilt"])
 
-        # Row counts must still be exactly 603
+        # Row counts must still be exactly 16515
         verification = self.db.verify_integrity()
-        self.assertEqual(verification["total_records"], 603)
+        self.assertEqual(verification["total_records"], 16515)
         self.assertEqual(verification["fk_violations_count"], 0)
 
     def test_14_database_reset_behaviour(self):
@@ -253,7 +253,7 @@ class TestPortfolioDatabase(unittest.TestCase):
         )
         self.assertEqual(reset_result["status"], "success")
         self.assertTrue(reset_result["rebuilt"])
-        self.assertEqual(reset_result["total_records"], 603)
+        self.assertEqual(reset_result["total_records"], 16515)
         self.assertEqual(reset_result["fk_violations"], 0)
 
     def test_15_atomic_rebuild_failure_safety(self):
@@ -265,7 +265,7 @@ class TestPortfolioDatabase(unittest.TestCase):
 
         original_mtime = test_db_path.stat().st_mtime
         original_count = safe_db.verify_integrity()["total_records"]
-        self.assertEqual(original_count, 603)
+        self.assertEqual(original_count, 16515)
 
         # Attempt to reset with an invalid schema file
         bad_schema = Path(self.temp_dir) / "bad_schema.sql"
@@ -274,11 +274,11 @@ class TestPortfolioDatabase(unittest.TestCase):
         with self.assertRaises(Exception):
             safe_db.initialize_database(schema_path=bad_schema, data_dir=self.data_dir, reset=True)
 
-        # The original database must still be intact with 603 rows
+        # The original database must still be intact with 16515 rows
         intact_db = PortfolioDatabase(test_db_path)
         verification = intact_db.verify_integrity()
         self.assertTrue(verification["is_valid"])
-        self.assertEqual(verification["total_records"], 603)
+        self.assertEqual(verification["total_records"], 16515)
         intact_db.close()
 
 

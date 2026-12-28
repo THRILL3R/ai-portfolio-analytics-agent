@@ -1,6 +1,8 @@
 import { LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { api } from '../api/client';
+import { setUploadId, useUploadId } from '../api/upload';
 import { useHealth } from '../hooks/useHealth';
 import { useAuth } from './AccessGate';
 
@@ -31,6 +33,10 @@ function DatasetChip() {
 
 export function Layout() {
   const [open, setOpen] = useState(false);
+  const uploadId = useUploadId();
+  const useSampleData = () => {
+    api.removeUpload().catch(() => {}).finally(() => setUploadId(null));
+  };
   const { authRequired, logout } = useAuth();
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
@@ -61,7 +67,7 @@ export function Layout() {
       <header className="sticky top-0 z-50 border-b border-border-hairline bg-surface-base shadow-[0_2px_8px_rgba(39,39,86,0.06)]">
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-4 px-4 md:h-[68px] md:gap-6">
           <Link to="/ask" className="flex shrink-0 items-center gap-3" aria-label="Portfolio Analytics Agent, home">
-            <img src="/logo.svg" alt="Prabhudas Lilladher" className="h-8 w-auto object-contain" />
+            <img src="/logo.svg" alt="" className="h-8 w-auto object-contain" />
             <span className="hidden h-6 w-px bg-border-hairline lg:block" aria-hidden="true" />
             <span className="hidden text-[15px] font-semibold tracking-tight text-indigo-800 lg:inline">Portfolio Analytics Agent</span>
           </Link>
@@ -107,9 +113,16 @@ export function Layout() {
           </div>
         </div>
         <div className="border-y border-border-hairline bg-lavender-callout px-4 py-1.5">
-          <p className="text-center text-body-sm font-medium text-text-secondary">
-            Sample assessment dataset (US-listed, USD). Analytics only — not investment advice.
-          </p>
+          {uploadId ? (
+            <p className="text-center text-body-sm font-medium text-indigo-800">
+              You are using your uploaded portfolio.{' '}
+              <button type="button" onClick={useSampleData} className="font-semibold text-brand-blue underline">Use sample data</button>
+            </p>
+          ) : (
+            <p className="text-center text-body-sm font-medium text-text-secondary">
+              Synthetic sample data (USD). Analytics only — not investment advice.
+            </p>
+          )}
         </div>
       </header>
 
@@ -146,13 +159,13 @@ export function Layout() {
       )}
 
       <main className={chat ? 'mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col px-4 pt-4 md:pt-5' : 'mx-auto w-full max-w-[1200px] flex-1 px-4 py-6'}>
-        <Outlet />
+        <Outlet key={uploadId ?? 'sample'} />
       </main>
 
       {!chat && (
         <footer className="border-t border-border-hairline bg-surface-base px-4 py-4 sm:px-8">
           <p className="text-center text-body-sm text-text-muted">
-            Candidate-prepared assessment prototype · Sample data, not client data · Version 1.0
+            Independent prototype · Sample data, not real client data · Version 1.0
           </p>
         </footer>
       )}

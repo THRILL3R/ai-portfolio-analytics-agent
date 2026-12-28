@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import type { ExposureResult, PerformanceRecord, PortfolioDetail, PortfolioSummary, RiskRecord } from '../api/types';
 import { BarRow, Sparkline } from '../components/charts';
+import { UploadCard } from '../components/UploadCard';
 import { Disclaimer, ErrorNotice, NoData, PageHeader, Pill, Skeleton } from '../components/ui';
 import { colorFor } from '../lib/exposure';
 import { formatCurrency, formatNumber, formatPercent } from '../lib/format';
@@ -183,7 +184,7 @@ function Detail({ summary }: { summary: PortfolioSummary }) {
                         <td className="px-4 py-3 text-text-primary">{h.company_name}</td>
                         <td className="px-4 py-3 text-text-secondary">{h.sector ?? (h.asset_type === 'Bond' ? 'Bond (no sector)' : '—')}</td>
                         <td className="tabular px-4 py-3 text-right">{formatNumber(h.quantity)}</td>
-                        <td className="tabular px-4 py-3 text-right font-medium">{formatCurrency(h.cost_basis)}</td>
+                        <td className="tabular px-4 py-3 text-right font-medium">{h.cost_basis == null ? '—' : formatCurrency(h.cost_basis)}</td>
                         <td className="tabular px-4 py-3 text-right">{formatCurrency(h.current_price)}</td>
                         <td className="tabular px-4 py-3 text-right text-text-secondary">{formatPercent(h.current_weight * 100)}</td>
                       </tr>
@@ -241,6 +242,8 @@ export function Portfolios() {
           <code className="rounded bg-lavender-callout px-1.5 py-0.5 font-mono text-indigo-900">SELECT portfolio_id, portfolio_name, strategy_type, target_risk_level, status, total_aum FROM portfolios</code>
         </span>
       </PageHeader>
+
+      <UploadCard />
 
       {error && <ErrorNotice message={error} />}
       {!error && !rows && <div className="card p-6"><Skeleton lines={8} /></div>}

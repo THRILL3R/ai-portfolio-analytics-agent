@@ -25,8 +25,8 @@ const sqlResponse = (over: Partial<AgentResponse['result']> = {}, top: Partial<A
   route_reason: 'Question routed to SQL query tool for database analysis.',
   error: null,
   result: {
-    status: 'success', tool: 'sql_query', original_question: 'q', generated_sql: 'SELECT symbol, cost_basis FROM holdings', query_parameters: ['Growth Equity Fund'],
-    row_count: 2, columns: ['symbol', 'cost_basis'], rows: [{ symbol: 'AAPL', cost_basis: 438000 }, { symbol: 'AMZN', cost_basis: 320000 }],
+    status: 'success', tool: 'sql_query', original_question: 'q', generated_sql: 'SELECT symbol, cost_basis FROM holdings', query_parameters: ['Summit Leaders Fund'],
+    row_count: 2, columns: ['symbol', 'cost_basis'], rows: [{ symbol: 'NVLX', cost_basis: 438000 }, { symbol: 'MRDN', cost_basis: 320000 }],
     generation_method: 'rule_based', model_name: null, fallback_used: false, fallback_reason: null, query_description: null, error: null, ...over,
   } as never,
   ...top,
@@ -46,7 +46,7 @@ describe('shell and navigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     for (const label of ['Ask', 'Portfolios', 'Exposure', 'Evaluation', 'About']) expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     expect(await screen.findByText('Sample dataset · 603 rows')).toBeInTheDocument();
-    expect(screen.getByText(/Sample assessment dataset \(US-listed, USD\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Synthetic sample data \(USD\)/)).toBeInTheDocument();
   });
 
   it('says so when the local server is unreachable', async () => {
@@ -202,7 +202,7 @@ describe('Ask', () => {
     expect(within(details).getByText('Question routed to SQL query tool for database analysis.')).toBeInTheDocument();
     expect(within(details).getByText('rule_based')).toBeInTheDocument();
     expect(screen.getByText('$438,000')).toBeInTheDocument();
-    expect(screen.getByText('param_1: "Growth Equity Fund"')).toBeInTheDocument();
+    expect(screen.getByText('param_1: "Summit Leaders Fund"')).toBeInTheDocument();
     const text = document.body.textContent ?? '';
     for (const forbidden of [/\bms\b/, /Executed in/, /AST parsed/, /Unrealized/i, /Weighted Return/i, /Run hash/i]) expect(text).not.toMatch(forbidden);
   });
@@ -210,7 +210,7 @@ describe('Ask', () => {
   it('displays formatted, highlighted SQL but copies the original executable SQL and keeps parameters', async () => {
     const user = userEvent.setup(); // installs a clipboard stub on navigator
     const original = 'SELECT t1.symbol, t1.cost_basis FROM holdings AS t1 JOIN portfolios AS t2 ON t1.portfolio_id = t2.portfolio_id WHERE t2.portfolio_name = ? ORDER BY t1.cost_basis DESC LIMIT ?';
-    handler = (url) => (url === '/api/health' ? HEALTH : sqlResponse({ generated_sql: original, query_parameters: ['Growth Equity Fund', 5] }));
+    handler = (url) => (url === '/api/health' ? HEALTH : sqlResponse({ generated_sql: original, query_parameters: ['Summit Leaders Fund', 5] }));
     renderAt('/ask');
     await user.type(screen.getByLabelText('Your question'), 'top holdings');
     await user.click(screen.getByRole('button', { name: 'Ask' }));
@@ -234,7 +234,7 @@ describe('Ask', () => {
     expect(within(sqlBox).getAllByText('SELECT')[0].className).toContain('text-brand-blue');
     expect(within(sqlBox).getByText('holdings').className).toContain('text-indigo-900');
     const placeholders = within(sqlBox).getAllByText('?');
-    expect(placeholders.map((p) => p.title)).toEqual(['Bound parameter 1: "Growth Equity Fund"', 'Bound parameter 2: 5']);
+    expect(placeholders.map((p) => p.title)).toEqual(['Bound parameter 1: "Summit Leaders Fund"', 'Bound parameter 2: 5']);
 
     // Copy: the original single-line statement, byte for byte (not the formatted text).
     await user.click(screen.getByRole('button', { name: /Copy SQL/ }));
@@ -242,11 +242,11 @@ describe('Ask', () => {
     expect(await screen.findByText('Copied')).toBeInTheDocument();
 
     // Bound parameters are still listed separately.
-    expect(screen.getByText('param_1: "Growth Equity Fund"')).toBeInTheDocument();
+    expect(screen.getByText('param_1: "Summit Leaders Fund"')).toBeInTheDocument();
     expect(screen.getByText('param_2: 5')).toBeInTheDocument();
   });
 
-  const EXAMPLES = ['How many portfolios do we have in total?', 'What are the names of all active portfolios?', 'Show me the top 5 holdings by cost basis in the Growth Equity Fund', 'What are the sector exposures for the Tech Innovation Fund?'];
+  const EXAMPLES = ['How many portfolios do we have in total?', 'What are the names of all active portfolios?', 'Show me the top 5 holdings by cost basis in the Summit Leaders Fund', 'What are the sector exposures for the Quantum Systems Fund?'];
   const conversation = (intent: string, suggested: string[]): AgentResponse => ({
     status: 'conversation', question: 'hi', selected_tool: null, route_reason: `Recognised a conversational ${intent}; answered directly without invoking any tool.`, error: null,
     result: { tool: 'conversation', intent, message: 'Hello! I can answer questions about portfolios.', suggested_questions: suggested } as never,
@@ -418,13 +418,13 @@ describe('Ask', () => {
 });
 
 const PORTFOLIOS: PortfolioSummary[] = [
-  { portfolio_id: 1, portfolio_name: 'Growth Equity Fund', strategy_type: 'Growth', target_risk_level: 'High', status: 'Active', total_aum: 25000000 },
-  { portfolio_id: 2, portfolio_name: 'ESG Sustainable Fund', strategy_type: 'ESG', target_risk_level: 'Medium', status: 'Active', total_aum: 15000000 },
-  { portfolio_id: 3, portfolio_name: 'Total Bond Market Index Fund', strategy_type: 'Index', target_risk_level: 'Low', status: 'Passive', total_aum: 30000000 },
+  { portfolio_id: 1, portfolio_name: 'Summit Leaders Fund', strategy_type: 'Growth', target_risk_level: 'High', status: 'Active', total_aum: 25000000 },
+  { portfolio_id: 2, portfolio_name: 'Evergreen Impact Fund', strategy_type: 'ESG', target_risk_level: 'Medium', status: 'Active', total_aum: 15000000 },
+  { portfolio_id: 3, portfolio_name: 'Broad Bond Index Fund', strategy_type: 'Index', target_risk_level: 'Low', status: 'Passive', total_aum: 30000000 },
 ];
 const detail = (p: PortfolioSummary, withSeries: boolean): PortfolioDetail => ({
   portfolio: p,
-  holdings: [{ symbol: 'AAPL', company_name: 'Apple Inc.', asset_type: 'Stock', sector: 'Technology', quantity: 2500, cost_basis: 438000, current_price: 185.5, current_weight: 0.18 }],
+  holdings: [{ symbol: 'NVLX', company_name: 'Novalux Systems', asset_type: 'Stock', sector: 'Technology', quantity: 2500, cost_basis: 438000, current_price: 185.5, current_weight: 0.18 }],
   performance: withSeries ? [{ performance_date: '2023-09-25', nav: 125.45, total_return_1m: 2.1, total_return_3m: null, total_return_6m: null, total_return_1y: 22.8, volatility: 18.5, sharpe_ratio: 1.23, max_drawdown: -8.2 }, { performance_date: '2023-09-26', nav: 125.89, total_return_1m: 2.2, total_return_3m: null, total_return_6m: null, total_return_1y: 23.1, volatility: 18.4, sharpe_ratio: 1.24, max_drawdown: -8.1 }] : [],
   risk: withSeries ? [{ calculation_date: '2023-09-25', var_95: -4.2, var_99: -6.8, cvar_95: -5.1, beta: 1.15, correlation_sp500: 0.89, tracking_error: 4.2, information_ratio: null, sortino_ratio: null }] : [],
 });
@@ -455,8 +455,8 @@ describe('Portfolios', () => {
     renderAt('/portfolios');
     await user.click(await screen.findByRole('button', { name: 'Passive (1)' }));
     const table = screen.getByRole('region', { name: 'Portfolios' });
-    expect(within(table).getByText('Total Bond Market Index Fund')).toBeInTheDocument();
-    expect(within(table).queryByText('Growth Equity Fund')).not.toBeInTheDocument();
+    expect(within(table).getByText('Broad Bond Index Fund')).toBeInTheDocument();
+    expect(within(table).queryByText('Summit Leaders Fund')).not.toBeInTheDocument();
   });
 
   it('shows real series when records exist and "No data available" when they do not', async () => {
@@ -467,7 +467,7 @@ describe('Portfolios', () => {
     expect(await screen.findByText('2 dated records')).toBeInTheDocument();
     expect(screen.getByText(/Values are shown exactly as stored/)).toBeInTheDocument();
 
-    await user.click(within(screen.getByRole('region', { name: 'Portfolios' })).getByText('ESG Sustainable Fund'));
+    await user.click(within(screen.getByRole('region', { name: 'Portfolios' })).getByText('Evergreen Impact Fund'));
     await user.click(screen.getByRole('tab', { name: 'Performance' }));
     expect(await screen.findByText('No data available')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Risk' }));
@@ -520,7 +520,7 @@ describe('Evaluation', () => {
 
 describe('Exposure', () => {
   it('shows the derived remainder as "Excluded from exposure" and never as bonds', async () => {
-    const balanced = { status: 'success', tool: 'exposure_calculator', portfolio_id: 1, portfolio_name: 'Growth Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 4, excluded_bond_holdings: 4, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 36, exposures: [{ sector: 'Technology', exposure_pct: 22, weight_fraction: 0.22, holding_count: 2 }, { sector: 'Financials', exposure_pct: 8, weight_fraction: 0.08, holding_count: 1 }, { sector: 'Healthcare', exposure_pct: 6, weight_fraction: 0.06, holding_count: 1 }] };
+    const balanced = { status: 'success', tool: 'exposure_calculator', portfolio_id: 1, portfolio_name: 'Summit Leaders Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 4, excluded_bond_holdings: 4, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 36, exposures: [{ sector: 'Technology', exposure_pct: 22, weight_fraction: 0.22, holding_count: 2 }, { sector: 'Financials', exposure_pct: 8, weight_fraction: 0.08, holding_count: 1 }, { sector: 'Healthcare', exposure_pct: 6, weight_fraction: 0.06, holding_count: 1 }] };
     handler = (url) => {
       if (url === '/api/health') return HEALTH;
       if (url === '/api/portfolios') return PORTFOLIOS;
@@ -539,7 +539,7 @@ describe('Exposure', () => {
 
 describe('Exposure verification status', () => {
   const METHOD = 'Independent recomputation in Python from raw rows; no calculator code or SQL aggregation is shared.';
-  const base = { tool: 'exposure_calculator', portfolio_id: 1, portfolio_name: 'Growth Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 4, excluded_bond_holdings: 4, unmapped_equity_holdings: 0 };
+  const base = { tool: 'exposure_calculator', portfolio_id: 1, portfolio_name: 'Summit Leaders Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 4, excluded_bond_holdings: 4, unmapped_equity_holdings: 0 };
   const figures = [{ sector: 'Technology', exposure_pct: 22, weight_fraction: 0.22, holding_count: 2 }, { sector: 'Financials', exposure_pct: 8, weight_fraction: 0.08, holding_count: 1 }];
   const block = (status: string, extra: Record<string, unknown> = {}) => ({ status, verified: status === 'verified', method: METHOD, tolerance_pp: 0.0001, checks_run: 20, mismatch_count: status === 'failed' ? 2 : 0, error: null, ...extra });
   const verified = { ...base, status: 'success', error: null, total_equity_weight_pct: 30, exposures: figures, verification: block('verified') };
@@ -554,7 +554,7 @@ describe('Exposure verification status', () => {
     const user = userEvent.setup();
     handler = (url) => (url === '/api/health' ? HEALTH : { status: (payload as { status: string }).status, question: 'q', selected_tool: 'exposure_calculator', route_reason: 'Question matched sector-exposure intent.', error: (payload as { error: string | null }).error, result: payload });
     renderAt('/ask');
-    await user.type(screen.getByLabelText('Your question'), 'sector exposure for growth equity');
+    await user.type(screen.getByLabelText('Your question'), 'sector exposure for summit leaders');
     await user.click(screen.getByRole('button', { name: 'Ask' }));
   };
 
@@ -628,14 +628,14 @@ describe('Exposure verification status', () => {
 
 describe('Hybrid analysis answers', () => {
   const sqlPart = {
-    status: 'success', tool: 'sql_query', original_question: 'q', question: 'Show the holdings in the International Equity Fund',
-    generated_sql: 'SELECT s.symbol, h.current_weight FROM holdings h JOIN securities s ON h.security_id = s.security_id WHERE LOWER(h.x) = LOWER(?)', query_parameters: ['international equity fund'],
+    status: 'success', tool: 'sql_query', original_question: 'q', question: 'Show the holdings in the Global Horizons Fund',
+    generated_sql: 'SELECT s.symbol, h.current_weight FROM holdings h JOIN securities s ON h.security_id = s.security_id WHERE LOWER(h.x) = LOWER(?)', query_parameters: ['global horizons fund'],
     row_count: 2, columns: ['symbol', 'current_weight'], rows: [{ symbol: 'CVX', current_weight: 0.2 }, { symbol: 'XOM', current_weight: 0.18 }],
     generation_method: 'rule_based', model_name: null, fallback_used: false, fallback_reason: null, query_description: null, error: null,
   };
   const verification = (status: string) => ({ status, verified: status === 'verified', method: 'Independent recomputation in Python.', tolerance_pp: 0.0001, checks_run: 20, mismatch_count: 0, error: null });
   const exposurePart = {
-    status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'International Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8,
+    status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'Global Horizons Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8,
     excluded_bond_holdings: 0, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 38,
     exposures: [{ sector: 'Energy', exposure_pct: 38, weight_fraction: 0.38, holding_count: 2 }], verification: verification('verified'),
   };
@@ -643,7 +643,7 @@ describe('Hybrid analysis answers', () => {
   const hybrid = (over: Record<string, unknown>, top: Record<string, unknown> = {}): AgentResponse => {
     const components = (over.components ?? { sql: sqlPart, exposure: exposurePart }) as Record<string, { status: string }>;
     const result = {
-      tool: 'hybrid_analysis', status: 'success', complete: true, portfolio: { portfolio_id: 7, portfolio_name: 'International Equity Fund' },
+      tool: 'hybrid_analysis', status: 'success', complete: true, portfolio: { portfolio_id: 7, portfolio_name: 'Global Horizons Fund' },
       component_status: { sql: components.sql?.status ?? 'not_run', exposure: components.exposure?.status ?? 'not_run' }, components, issues: [], summary: 'Both parts completed.', error: null, ...over,
     };
     return { status: result.status as AgentResponse['status'], question: 'q', selected_tool: 'hybrid_analysis', route_reason: 'Question asks for both portfolio data and sector exposure.', error: result.error as string | null, result: result as never, ...top };
@@ -767,7 +767,7 @@ describe('Final-answer verification status', () => {
   });
 
   it('figures that changed after financial verification are reported as a failed answer, not as "Independently verified"', async () => {
-    const result = { tool: 'exposure_calculator', status: 'error', portfolio_id: 7, portfolio_name: 'International Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, exposures: [], total_equity_weight_pct: 0, error: 'The exposure result failed answer verification and was withheld.', verification: { status: 'verified', verified: true, method: 'm', tolerance_pp: 0.0001, checks_run: 10, mismatch_count: 0, error: null }, answer_verification: av('failed', { summary: null }) };
+    const result = { tool: 'exposure_calculator', status: 'error', portfolio_id: 7, portfolio_name: 'Global Horizons Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, exposures: [], total_equity_weight_pct: 0, error: 'The exposure result failed answer verification and was withheld.', verification: { status: 'verified', verified: true, method: 'm', tolerance_pp: 0.0001, checks_run: 10, mismatch_count: 0, error: null }, answer_verification: av('failed', { summary: null }) };
     await ask({ status: 'error', question: 'q', selected_tool: 'exposure_calculator', route_reason: 'r', error: 'The exposure result failed answer verification and was withheld.', result } as never);
     expect(await screen.findByText('Answer verification failed')).toBeInTheDocument();
     expect(screen.queryByText('Independently verified')).not.toBeInTheDocument();
@@ -777,12 +777,12 @@ describe('Final-answer verification status', () => {
   const hybridPayload = (status: 'success' | 'partial', answer: Record<string, unknown>): AgentResponse => ({
     status, question: 'q', selected_tool: 'hybrid_analysis', route_reason: 'r', error: status === 'success' ? null : 'SQL component error: boom',
     result: {
-      tool: 'hybrid_analysis', status, complete: status === 'success', portfolio: { portfolio_id: 7, portfolio_name: 'International Equity Fund' },
+      tool: 'hybrid_analysis', status, complete: status === 'success', portfolio: { portfolio_id: 7, portfolio_name: 'Global Horizons Fund' },
       component_status: { sql: status === 'success' ? 'success' : 'error', exposure: 'success' }, issues: status === 'success' ? [] : ['SQL component error: boom'], summary: status === 'success' ? 'Both parts completed.' : 'Partial result: SQL component error: boom',
       error: status === 'success' ? null : 'SQL component error: boom', answer_verification: answer,
       components: {
-        sql: { status: status === 'success' ? 'success' : 'error', tool: 'sql_query', original_question: 'q', question: 'Show the holdings in the International Equity Fund', generated_sql: status === 'success' ? 'SELECT 1' : null, query_parameters: [], row_count: status === 'success' ? 1 : 0, columns: status === 'success' ? ['symbol'] : [], rows: status === 'success' ? [{ symbol: 'CVX' }] : [], generation_method: 'rule_based', model_name: null, fallback_used: false, fallback_reason: null, query_description: null, error: status === 'success' ? null : 'boom' },
-        exposure: { status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'International Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 38, exposures: [{ sector: 'Energy', exposure_pct: 38, weight_fraction: 0.38, holding_count: 2 }], verification: { status: 'verified', verified: true, method: 'm', tolerance_pp: 0.0001, checks_run: 10, mismatch_count: 0, error: null } },
+        sql: { status: status === 'success' ? 'success' : 'error', tool: 'sql_query', original_question: 'q', question: 'Show the holdings in the Global Horizons Fund', generated_sql: status === 'success' ? 'SELECT 1' : null, query_parameters: [], row_count: status === 'success' ? 1 : 0, columns: status === 'success' ? ['symbol'] : [], rows: status === 'success' ? [{ symbol: 'CVX' }] : [], generation_method: 'rule_based', model_name: null, fallback_used: false, fallback_reason: null, query_description: null, error: status === 'success' ? null : 'boom' },
+        exposure: { status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'Global Horizons Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 38, exposures: [{ sector: 'Energy', exposure_pct: 38, weight_fraction: 0.38, holding_count: 2 }], verification: { status: 'verified', verified: true, method: 'm', tolerance_pp: 0.0001, checks_run: 10, mismatch_count: 0, error: null } },
       },
     } as never,
   });
@@ -806,7 +806,7 @@ describe('Scenario analysis', () => {
   const DISCLAIMER = 'Hypothetical scenario for illustration only. It is not a forecast or prediction and not actual portfolio performance.';
   const ver = (status: string) => ({ status, verified: status === 'verified', method: 'Independent recomputation in Python (exact fractions).', tolerance_pp: 0.0001, checks_run: 40, mismatch_count: status === 'failed' ? 1 : 0, error: null });
   const scenarioOk = {
-    tool: 'scenario_analysis', status: 'success', portfolio_id: 7, portfolio_name: 'International Equity Fund',
+    tool: 'scenario_analysis', status: 'success', portfolio_id: 7, portfolio_name: 'Global Horizons Fund',
     scenario: { id: 'technology_sell_off', name: 'Technology Sell-off', description: 'Illustrative: Technology falls 25%; all other sectors are unchanged.', type: 'predefined', market_shock_pct: 0, sector_shocks: { Technology: -25 }, is_hypothetical: true, is_forecast: false },
     starting_exposure: [], unheld_sector_shocks: [{ sector: 'Utilities', shock_pct: -50 }],
     sector_impacts: [
@@ -872,7 +872,7 @@ describe('Scenario analysis', () => {
   const answerCheck = (status: string, over: Record<string, unknown> = {}) => ({
     status, verified: status === 'verified', method: 'Structural consistency checks between the response and the tool results.', scope: 'Model-written text cannot be verified.',
     checks_run: 30, mismatch_count: status === 'failed' ? 1 : 0, mismatches: status === 'failed' ? [{ code: 'figures_changed_after_verification', message: 'The scenario figures about to be displayed are not the figures that were verified.', component: 'scenario' }] : [],
-    checks_skipped: [], unverified_claims: [], summary: 'Hypothetical scenario “Technology Sell-off” for International Equity Fund: 2 sectors, bonds excluded, weights not renormalised.', error: null, ...over,
+    checks_skipped: [], unverified_claims: [], summary: 'Hypothetical scenario “Technology Sell-off” for Global Horizons Fund: 2 sectors, bonds excluded, weights not renormalised.', error: null, ...over,
   });
 
   it('Ask: a scenario whose answer check passed shows "Answer verified" beside the independent verification', async () => {
@@ -908,7 +908,7 @@ describe('Scenario analysis', () => {
   });
 
   const options = { scenarios: [{ id: 'broad_market_downturn', name: 'Broad Market Downturn', description: 'Illustrative: every mapped stock sector falls 10%.', market_shock_pct: -10, sector_shocks: {} }, { id: 'energy_shock', name: 'Energy Shock', description: 'Illustrative: Energy falls 20%.', market_shock_pct: 0, sector_shocks: { Energy: -20 } }], sectors: ['Energy', 'Technology'], shock_limits_pct: { min: -100, max: 100 } };
-  const exposureOk = { status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'International Equity Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 38, exposures: [{ sector: 'Energy', exposure_pct: 38, weight_fraction: 0.38, holding_count: 2 }], verification: ver('verified') };
+  const exposureOk = { status: 'success', tool: 'exposure_calculator', portfolio_id: 7, portfolio_name: 'Global Horizons Fund', exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 8, excluded_bond_holdings: 0, unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: 38, exposures: [{ sector: 'Energy', exposure_pct: 38, weight_fraction: 0.38, holding_count: 2 }], verification: ver('verified') };
   const openWorkspace = (onScenario: (body: Record<string, unknown>) => unknown) => {
     handler = (url, init) => {
       if (url === '/api/health') return HEALTH;
@@ -932,7 +932,7 @@ describe('Scenario analysis', () => {
     expect(within(section).getByText('Illustrative: Energy falls 20%.')).toBeInTheDocument();
     await user.click(within(section).getByRole('button', { name: 'Run scenario' }));
     expect(await within(section).findByRole('region', { name: 'Scenario analysis (hypothetical)' })).toBeInTheDocument();
-    expect(sent).toEqual({ portfolio_name: 'International Equity Fund', scenario_id: 'energy_shock' });
+    expect(sent).toEqual({ portfolio_name: 'Global Horizons Fund', scenario_id: 'energy_shock' });
     expect(within(section).getByLabelText('Estimated portfolio impact')).toHaveTextContent('-9.00 pp');
   });
 
@@ -950,7 +950,7 @@ describe('Scenario analysis', () => {
     await user.type(within(section).getByLabelText('Sector shock (%)'), '-25');
     await user.click(within(section).getByRole('button', { name: 'Run scenario' }));
     await within(section).findByRole('region', { name: 'Scenario analysis (hypothetical)' });
-    expect(sent).toEqual({ portfolio_name: 'International Equity Fund', market_shock_pct: -15, sector_shocks: { Technology: -25 } });
+    expect(sent).toEqual({ portfolio_name: 'Global Horizons Fund', market_shock_pct: -15, sector_shocks: { Technology: -25 } });
   });
 
   it('Exposure workspace: a withheld scenario shows the notice and no figures', async () => {

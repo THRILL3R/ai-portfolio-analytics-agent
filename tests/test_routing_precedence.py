@@ -26,23 +26,23 @@ from portfolio_agent.intent_classifier import Intent, IntentResult
 from portfolio_agent.sql_generator import GeminiSQLGenerator
 from portfolio_agent.tools import ExposureCalculator, SQLQueryTool
 
-DRAWDOWN_Q = "What was the maximum drawdown of the Growth Equity Fund last year?"
+DRAWDOWN_Q = "What was the maximum drawdown of the Summit Leaders Fund last year?"
 HISTORICAL_RISK_QUESTIONS = [
     DRAWDOWN_Q,
-    "What is the maximum drawdown of the Balanced Portfolio?",
-    "Show the historical returns of the International Equity Fund",
-    "What was the past performance of the Conservative Income Fund?",
-    "What is the volatility of the Tech Innovation Fund?",
-    "What is the Sharpe ratio of the Growth Equity Fund?",
-    "What is the Sortino ratio of the Balanced Portfolio?",
-    "Show the VaR 95 for the Growth Equity Fund",
-    "What is the CVaR of the Tech Innovation Fund?",
-    "What is the value at risk of the Balanced Portfolio?",
-    "What is the tracking error of the Growth Equity Fund?",
-    "What was the NAV of the Growth Equity Fund in 2023?",
-    "How did the Balanced Portfolio perform in the last quarter?",
-    "What were the returns of the Growth Equity Fund year to date?",
-    "What was the beta of the Tech Innovation Fund over the past 3 years?",
+    "What is the maximum drawdown of the Keystone Blend Portfolio?",
+    "Show the historical returns of the Global Horizons Fund",
+    "What was the past performance of the Harbor Income Fund?",
+    "What is the volatility of the Quantum Systems Fund?",
+    "What is the Sharpe ratio of the Summit Leaders Fund?",
+    "What is the Sortino ratio of the Keystone Blend Portfolio?",
+    "Show the VaR 95 for the Summit Leaders Fund",
+    "What is the CVaR of the Quantum Systems Fund?",
+    "What is the value at risk of the Keystone Blend Portfolio?",
+    "What is the tracking error of the Summit Leaders Fund?",
+    "What was the NAV of the Summit Leaders Fund in 2023?",
+    "How did the Keystone Blend Portfolio perform in the last quarter?",
+    "What were the returns of the Summit Leaders Fund year to date?",
+    "What was the beta of the Quantum Systems Fund over the past 3 years?",
 ]
 
 
@@ -118,13 +118,13 @@ class TestHistoricalRiskRouting(Base):
         sql = ("SELECT p.portfolio_name, MIN(pp.max_drawdown) AS max_drawdown FROM portfolio_performance pp JOIN portfolios p ON p.portfolio_id = pp.portfolio_id "
                "WHERE p.portfolio_name = ? GROUP BY p.portfolio_name")
         client = MagicMock()
-        client.models.generate_content.return_value = MagicMock(text=json.dumps({"sql": sql, "parameters": ["Growth Equity Fund"], "description": "Worst recorded drawdown"}))
+        client.models.generate_content.return_value = MagicMock(text=json.dumps({"sql": sql, "parameters": ["Summit Leaders Fund"], "description": "Worst recorded drawdown"}))
         tool = SQLQueryTool(db=self.db, gemini_generator=GeminiSQLGenerator(api_key="unit-test-placeholder", client=client, db=self.db), use_gemini=True)
         with patch.object(GeminiSQLGenerator, "is_configured", True):
             r = self.agent(classifier=StubClassifier(Intent.SECTOR_EXPOSURE), sql_tool=tool).answer_question(DRAWDOWN_Q)
         self.assertEqual((r["selected_tool"], r["status"], r["result"]["generation_method"]), ("sql_query", "success", "gemini"))
         self.assertEqual(r["result"]["columns"], ["portfolio_name", "max_drawdown"])
-        stored = self.db.execute_read_only(sql, ("Growth Equity Fund",))["rows"]
+        stored = self.db.execute_read_only(sql, ("Summit Leaders Fund",))["rows"]
         self.assertEqual(r["result"]["rows"], stored)
         self.assertEqual(client.models.generate_content.call_count, 1)
         self.assertEqual(r["result"]["answer_verification"]["status"], "verified")
@@ -148,8 +148,8 @@ class TestHistoricalRiskRouting(Base):
     def test_historical_wording_is_recognised(self):
         for q in HISTORICAL_RISK_QUESTIONS:
             self.assertTrue(PortfolioAgent._is_historical_risk_question(q), q)
-        for q in ("What are the sector exposures for the Tech Innovation Fund?", "How many portfolios do we have in total?", "Show the holdings of the Balanced Portfolio",
-                  "Which securities are in the Technology sector?", "Stress test the International Equity Fund under a 20% market decline."):
+        for q in ("What are the sector exposures for the Quantum Systems Fund?", "How many portfolios do we have in total?", "Show the holdings of the Keystone Blend Portfolio",
+                  "Which securities are in the Technology sector?", "Stress test the Global Horizons Fund under a 20% market decline."):
             self.assertFalse(PortfolioAgent._is_historical_risk_question(q), q)
 
 
@@ -177,12 +177,12 @@ class TestExistingRoutesUnchanged(Base):
 
     def test_exposure_hybrid_scenario_and_sql_routes_are_unchanged_with_and_without_a_classifier(self):
         cases = [
-            ("What are the sector exposures for the Tech Innovation Fund?", "exposure_calculator"),
-            ("What are the sector exposures of the International Equity Fund?", "exposure_calculator"),
-            ("Show the holdings and sector exposure breakdown for the International Equity Fund", "hybrid_analysis"),
-            ("Stress test the International Equity Fund under a 20% market decline.", "scenario_analysis"),
-            ("Run a severe market stress scenario for the Growth Equity Fund.", "scenario_analysis"),
-            ("Show me the top 5 holdings by cost basis in the Growth Equity Fund", "sql_query"),
+            ("What are the sector exposures for the Quantum Systems Fund?", "exposure_calculator"),
+            ("What are the sector exposures of the Global Horizons Fund?", "exposure_calculator"),
+            ("Show the holdings and sector exposure breakdown for the Global Horizons Fund", "hybrid_analysis"),
+            ("Stress test the Global Horizons Fund under a 20% market decline.", "scenario_analysis"),
+            ("Run a severe market stress scenario for the Summit Leaders Fund.", "scenario_analysis"),
+            ("Show me the top 5 holdings by cost basis in the Summit Leaders Fund", "sql_query"),
             ("How many portfolios do we have in total?", "sql_query"),
         ]
         script = self.correct_verdicts([q for q, _ in cases])
@@ -194,21 +194,21 @@ class TestExistingRoutesUnchanged(Base):
 
     def test_a_historical_question_among_exposure_questions_is_routed_independently(self):
         """The same enabled classifier: exposure stays exposure while the drawdown question (verdict: exposure) goes to SQL."""
-        script = {DRAWDOWN_Q: Intent.SECTOR_EXPOSURE, "What are the sector exposures for the Tech Innovation Fund?": Intent.SECTOR_EXPOSURE}
+        script = {DRAWDOWN_Q: Intent.SECTOR_EXPOSURE, "What are the sector exposures for the Quantum Systems Fund?": Intent.SECTOR_EXPOSURE}
         agent = self.agent(classifier=StubClassifier(Intent.PORTFOLIO_ANALYTICS, script))
-        self.assertEqual(agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")["selected_tool"], "exposure_calculator")
+        self.assertEqual(agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")["selected_tool"], "exposure_calculator")
         self.assertEqual(agent.answer_question(DRAWDOWN_Q)["selected_tool"], "sql_query")
 
     def test_scenario_questions_are_not_captured_by_the_historical_rule(self):
         agent, sql, _ = self.spying_agent(Intent.SECTOR_EXPOSURE)
-        r = agent.answer_question("What happens to the Tech Innovation Fund if Technology falls 25%?")
+        r = agent.answer_question("What happens to the Quantum Systems Fund if Technology falls 25%?")
         self.assertEqual(r["selected_tool"], "scenario_analysis")
         sql.execute.assert_not_called()
 
     def test_a_pure_exposure_keyword_question_with_historical_wording_still_goes_to_exposure(self):
         """Explicit exposure wording keeps its meaning: the exposure calculator only has current weights, and says so."""
         agent = self.agent(classifier=None)
-        self.assertEqual(agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")["selected_tool"], "exposure_calculator")
+        self.assertEqual(agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")["selected_tool"], "exposure_calculator")
 
 
 if __name__ == "__main__":

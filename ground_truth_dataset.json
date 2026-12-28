@@ -48,9 +48,9 @@
       "id": 5,
       "type": "text2sql",
       "difficulty": "medium",
-      "question": "Show me the top 5 holdings by cost basis in the Growth Equity Fund",
+      "question": "Show me the top 5 holdings by cost basis in the Summit Leaders Fund",
       "ground_truth": {
-        "sql_query": "SELECT h.holding_id, s.symbol, s.company_name, h.quantity, h.cost_basis FROM holdings h JOIN securities s ON h.security_id = s.security_id JOIN portfolios p ON h.portfolio_id = p.portfolio_id WHERE p.portfolio_name = 'Growth Equity Fund' ORDER BY h.cost_basis DESC LIMIT 5;",
+        "sql_query": "SELECT h.holding_id, s.symbol, s.company_name, h.quantity, h.cost_basis FROM holdings h JOIN securities s ON h.security_id = s.security_id JOIN portfolios p ON h.portfolio_id = p.portfolio_id WHERE p.portfolio_name = 'Summit Leaders Fund' ORDER BY h.cost_basis DESC LIMIT 5;",
         "expected_result_type": "table",
         "explanation": "Multiple JOINs with ORDER BY and LIMIT for top N results"
       }
@@ -92,11 +92,11 @@
       "id": 9,
       "type": "exposure_calculator",
       "difficulty": "medium",
-      "question": "What are the sector exposures for the Tech Innovation Fund?",
+      "question": "What are the sector exposures for the Quantum Systems Fund?",
       "ground_truth": {
         "tool_name": "exposure_calculator",
         "parameters": {
-          "portfolio_name": "Tech Innovation Fund"
+          "portfolio_name": "Quantum Systems Fund"
         },
         "expected_result_type": "sector_exposure_breakdown",
         "explanation": "Calculate sector exposures by combining holding weights with security sector mappings, excluding bonds"
@@ -106,11 +106,11 @@
       "id": 10,
       "type": "exposure_calculator",
       "difficulty": "medium",
-      "question": "Calculate the sector exposure breakdown for international equity",
+      "question": "Calculate the sector exposure breakdown for global horizons",
       "ground_truth": {
         "tool_name": "exposure_calculator",
         "parameters": {
-          "portfolio_name": "International Equity Fund"
+          "portfolio_name": "Global Horizons Fund"
         },
         "expected_result_type": "sector_exposure_breakdown",
         "explanation": "Calculate sector exposures using portfolio ID as identifier, focusing only on equity holdings"

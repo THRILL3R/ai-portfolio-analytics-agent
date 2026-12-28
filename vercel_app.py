@@ -88,6 +88,7 @@ def build_app(env: Mapping[str, str] = os.environ) -> FastAPI:
         store=store,
         limits=limits,
         public_limits=open_access,
+        uploads_enabled=_flag(env, "PORTFOLIO_UPLOAD"),
         static_dir=Path(tempfile.gettempdir()) / "no-static-frontend",  # this service serves the API only
     )
 

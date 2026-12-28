@@ -41,8 +41,8 @@ GEMINI_KEY = "test-only-placeholder-gemini-key-0123456789"   # deliberately not 
 ASK_Q = "How many portfolios do we have in total?"
 PROTECTED = [
     ("POST", "/api/ask", {"question": ASK_Q}),
-    ("POST", "/api/exposure", {"portfolio_name": "International Equity Fund"}),
-    ("POST", "/api/scenario", {"portfolio_name": "International Equity Fund", "scenario_id": "severe_market_stress"}),
+    ("POST", "/api/exposure", {"portfolio_name": "Global Horizons Fund"}),
+    ("POST", "/api/scenario", {"portfolio_name": "Global Horizons Fund", "scenario_id": "severe_market_stress"}),
     ("GET", "/api/scenarios", None),
     ("GET", "/api/portfolios", None),
     ("GET", "/api/portfolios/7", None),
@@ -129,6 +129,11 @@ class TestAuthManager(unittest.TestCase):
         self.assertEqual(self.new(secret=GEMINI_KEY + "x" * 5, forbidden_secrets=[GEMINI_KEY + "x" * 5]).mode, MISCONFIGURED)
         self.assertEqual(self.new(code=GEMINI_KEY, forbidden_secrets=[GEMINI_KEY]).mode, MISCONFIGURED)
         self.assertEqual(self.new(forbidden_secrets=[GEMINI_KEY]).mode, ENABLED)           # a different Gemini key is fine
+
+    def test_from_env_never_accepts_the_google_api_key_as_the_session_secret(self):
+        key = GEMINI_KEY + "-pad-to-32-characters"
+        env = {"REVIEWER_ACCESS_CODE": CODE, "SESSION_SECRET": key, "GOOGLE_API_KEY": key}
+        self.assertEqual(AuthManager.from_env(env).mode, MISCONFIGURED)
 
     def test_from_env_never_accepts_the_gemini_key_as_the_session_secret(self):
         env = {"REVIEWER_ACCESS_CODE": CODE, "SESSION_SECRET": GEMINI_KEY + "-pad-to-32-characters", "GEMINI_API_KEY": GEMINI_KEY + "-pad-to-32-characters"}
@@ -231,7 +236,7 @@ class TestProtectedEndpoints(Base):
                 response = call(client, method, path, body)
                 self.assertEqual(response.status_code, 200, response.text[:200])
         self.assertEqual(len(client.get("/api/portfolios").json()), 13)
-        self.assertEqual(client.post("/api/exposure", json={"portfolio_name": "International Equity Fund"}).json()["verification"]["status"], "verified")
+        self.assertEqual(client.post("/api/exposure", json={"portfolio_name": "Global Horizons Fund"}).json()["verification"]["status"], "verified")
 
     def test_a_missing_portfolio_is_a_404_only_after_authentication(self):
         client = self.make()
@@ -244,7 +249,7 @@ class TestProtectedEndpoints(Base):
         self.assertEqual(client.get("/api/health").json(), {"status": "ok"})
         self.login(client)
         full = client.get("/api/health").json()
-        self.assertEqual(full["dataset_rows"], 603)
+        self.assertEqual(full["dataset_rows"], 16515)
         self.assertIn("gemini_configured", full)
 
     def test_session_endpoint_reports_the_state(self):
@@ -257,7 +262,7 @@ class TestProtectedEndpoints(Base):
         client = self.make(manager=AuthManager(None, None))
         self.assertEqual(client.get("/api/auth/session").json(), {"auth_required": False, "authenticated": True})
         self.assertEqual(client.get("/api/portfolios").status_code, 200)
-        self.assertEqual(client.get("/api/health").json()["dataset_rows"], 603)
+        self.assertEqual(client.get("/api/health").json()["dataset_rows"], 16515)
 
     def test_a_misconfigured_app_serves_no_data_at_all(self):
         client = self.make(manager=AuthManager(None, None, required=True))
@@ -685,7 +690,7 @@ class TestOpenAccessMode(Base):
         self.assertEqual(client.get("/api/auth/session").json(), {"auth_required": False, "authenticated": True})
         for method, path, body in PROTECTED:
             self.assertEqual(call(client, method, path, body).status_code, 200, path)
-        self.assertEqual(client.get("/api/health").json()["dataset_rows"], 603)
+        self.assertEqual(client.get("/api/health").json()["dataset_rows"], 16515)
 
     def test_login_and_logout_are_harmless_no_ops(self):
         client = self.open_client()

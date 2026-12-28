@@ -42,7 +42,7 @@ def _mock_client(sql: str, params: list) -> MagicMock:
 LIVE_FAILING_SQL = {
     5: ("SELECT t1.symbol, t1.company_name, t2.cost_basis FROM securities AS t1 JOIN holdings AS t2 "
         "ON t1.security_id = t2.security_id JOIN portfolios AS t3 ON t2.portfolio_id = t3.portfolio_id "
-        "WHERE t3.portfolio_name = ? ORDER BY t2.cost_basis DESC LIMIT ?", ["Growth Equity Fund", 5]),
+        "WHERE t3.portfolio_name = ? ORDER BY t2.cost_basis DESC LIMIT ?", ["Summit Leaders Fund", 5]),
     6: ("SELECT t2.sector_name, AVG(t1.current_price) AS average_current_price FROM securities AS t1 "
         "INNER JOIN sectors AS t2 ON t1.sector_id = t2.sector_id GROUP BY t2.sector_name", []),
     7: ("WITH portfolio_totals AS (SELECT p.portfolio_id, p.portfolio_name, SUM(h.quantity * s.current_price) "
@@ -64,7 +64,7 @@ LIVE_FAILING_SQL = {
 CONVENTION_SQL = {
     5: ("SELECT h.holding_id, s.symbol, s.company_name, h.quantity, h.cost_basis FROM holdings h "
         "JOIN securities s ON h.security_id = s.security_id JOIN portfolios p ON h.portfolio_id = p.portfolio_id "
-        "WHERE p.portfolio_name = ? ORDER BY h.cost_basis DESC LIMIT ?", ["Growth Equity Fund", 5]),
+        "WHERE p.portfolio_name = ? ORDER BY h.cost_basis DESC LIMIT ?", ["Summit Leaders Fund", 5]),
     6: ("SELECT sec.sector_name, AVG(s.current_price) AS avg_current_price FROM securities s JOIN sectors sec "
         "ON s.sector_id = sec.sector_id GROUP BY sec.sector_name ORDER BY avg_current_price DESC", []),
     7: ("WITH cat AS (SELECT h.portfolio_id, SUM(h.quantity * s.current_price) AS category_value FROM holdings h "

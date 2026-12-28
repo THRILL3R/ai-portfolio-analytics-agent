@@ -29,6 +29,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from portfolio_agent.upload import MAX_UPLOAD_CHARS, UploadError
+
 from .auth import DISABLED, ENABLED, MISCONFIGURED, AuthManager, client_key
 from .evaluation_reports import load_evaluation
 from .limits import RequestLimits, store_from_env
@@ -38,6 +40,7 @@ from .service import (
     PortfolioService,
     QuestionValidationError,
 )
+from .uploads import UploadStore
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +99,10 @@ class ScenarioRequest(BaseModel):
         return value
 
 
+class UploadRequest(BaseModel):
+    csv: str = Field(..., min_length=1, max_length=MAX_UPLOAD_CHARS)
+
+
 def create_app(
     service: Optional[PortfolioService] = None,
     *,
@@ -106,6 +113,7 @@ def create_app(
     store: Any = None,
     limits: Optional[RequestLimits] = None,
     public_limits: bool = False,
+    uploads_enabled: bool = False,
 ) -> FastAPI:
     """Build the adapter. ``allowed_hosts`` defaults to loopback only; a hosted deployment passes its own hostnames.
 
@@ -124,6 +132,7 @@ def create_app(
         title="Portfolio Analytics (local adapter)",
         docs_url=None, redoc_url=None, openapi_url=None,
     )
+    uploads = UploadStore(svc)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(allowed_hosts) if allowed_hosts is not None else ALLOWED_HOSTS)
 
     @app.middleware("http")
@@ -147,6 +156,10 @@ def create_app(
     async def _unexpected(_: Request, exc: Exception):
         logger.exception("Unhandled error in request")
         return JSONResponse(status_code=500, content={"detail": "Internal error."})
+
+    @app.exception_handler(UploadError)
+    async def _upload(_: Request, exc: UploadError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     # ------------------------------------------------------------------ API
 
@@ -222,35 +235,60 @@ def create_app(
 
     # --- protected: all application data
 
+    def data_source(request: Request) -> PortfolioService:
+        """The sample data, or the caller's own upload when the request names one."""
+        upload_id = request.headers.get("X-Upload-Id")
+        if not upload_id:
+            return svc
+        found = uploads.get(upload_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="Your uploaded portfolio has expired. Upload the file again.")
+        return found
+
+    @app.get("/api/upload", dependencies=[Depends(api_limited)])
+    def upload_state() -> Dict[str, Any]:
+        return {"enabled": uploads_enabled}
+
+    @app.post("/api/upload", dependencies=[Depends(api_limited)])
+    def upload(body: UploadRequest) -> Dict[str, Any]:
+        if not uploads_enabled:
+            raise HTTPException(status_code=403, detail="Uploading is not enabled on this server.")
+        upload_id, count = uploads.add(body.csv)
+        return {"upload_id": upload_id, "holdings": count}
+
+    @app.delete("/api/upload", dependencies=[Depends(api_limited)])
+    def upload_remove(request: Request) -> Dict[str, Any]:
+        return {"removed": uploads.remove(request.headers.get("X-Upload-Id", ""))}
+
     @app.post("/api/ask", dependencies=[Depends(ask_limited)])
-    def ask(body: AskRequest) -> Dict[str, Any]:
+    def ask(body: AskRequest, source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:
         if public_limits and auth.mode == DISABLED and limits.ask_per_day:
             # Open demo: the daily Gemini budget degrades gracefully. Once spent, questions are still answered, by the
             # deterministic generator, so a burst of traffic can never lock reviewers out.
             budget = store.hit("ask:day:" + time.strftime("%Y%m%d", time.gmtime()), limits.ask_per_day, 86400)
             if not budget.allowed:
-                return svc.ask(body.question, allow_gemini=False)
-        return svc.ask(body.question)
+                return source.ask(body.question, allow_gemini=False)
+        return source.ask(body.question)
 
     @app.post("/api/exposure", dependencies=[Depends(api_limited)])
-    def exposure(body: ExposureRequest) -> Dict[str, Any]:
-        return svc.exposure(body.portfolio_name)
+    def exposure(body: ExposureRequest, source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:
+        return source.exposure(body.portfolio_name)
 
     @app.post("/api/scenario", dependencies=[Depends(api_limited)])
-    def scenario(body: ScenarioRequest) -> Dict[str, Any]:
-        return svc.scenario(body.portfolio_name, body.scenario_id, body.market_shock_pct, body.sector_shocks)
+    def scenario(body: ScenarioRequest, source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:
+        return source.scenario(body.portfolio_name, body.scenario_id, body.market_shock_pct, body.sector_shocks)
 
     @app.get("/api/scenarios", dependencies=[Depends(api_limited)])
-    def scenarios() -> Dict[str, Any]:
-        return svc.scenario_options()
+    def scenarios(source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:
+        return source.scenario_options()
 
     @app.get("/api/portfolios", dependencies=[Depends(api_limited)])
-    def portfolios() -> List[Dict[str, Any]]:
-        return svc.portfolios()
+    def portfolios(source: PortfolioService = Depends(data_source)) -> List[Dict[str, Any]]:
+        return source.portfolios()
 
     @app.get("/api/portfolios/{portfolio_id}", dependencies=[Depends(api_limited)])
-    def portfolio_detail(portfolio_id: int) -> Dict[str, Any]:
-        detail = svc.portfolio_detail(portfolio_id)
+    def portfolio_detail(portfolio_id: int, source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:
+        detail = source.portfolio_detail(portfolio_id)
         if detail is None:
             raise HTTPException(status_code=404, detail="Portfolio not found.")
         return detail
@@ -277,6 +315,7 @@ def create_app(
             return FileResponse(index_file)
 
     app.state.service = svc
+    app.state.uploads = uploads
     app.state.auth = auth
     app.state.limits = limits
     return app

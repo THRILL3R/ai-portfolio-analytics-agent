@@ -29,8 +29,8 @@ from portfolio_agent.scenario_verifier import ScenarioVerifier, scenario_digest
 from portfolio_agent.sql_generator import GeminiSQLGenerator
 from portfolio_agent.tools import ExposureCalculator, SQLQueryTool
 
-HYBRID_Q = "Show the holdings and sector exposure breakdown for the International Equity Fund"
-EXPOSURE_Q = "Calculate the sector exposure breakdown for international equity"
+HYBRID_Q = "Show the holdings and sector exposure breakdown for the Global Horizons Fund"
+EXPOSURE_Q = "Calculate the sector exposure breakdown for global horizons"
 STD_KEYS = {"status", "question", "selected_tool", "route_reason", "result", "error"}
 
 
@@ -114,7 +114,7 @@ class TestSqlResponses(Base):
         mutations = {
             "row lacks a declared column": lambda r: r["rows"][0].pop("portfolio_name"),
             "row has an undeclared column": lambda r: r["rows"][0].update(extra=1),
-            "row is not an object": lambda r: r["rows"].__setitem__(0, ["Growth Equity Fund"]),
+            "row is not an object": lambda r: r["rows"].__setitem__(0, ["Summit Leaders Fund"]),
             "columns renamed": lambda r: r.__setitem__("columns", ["name"]),
         }
         for label, mutate in mutations.items():
@@ -206,13 +206,13 @@ class TestExposureResponses(Base):
         out = self.agent(answer_verifier=AnswerVerifier()).answer_question(EXPOSURE_Q)
         b = self.block(out)
         self.assertEqual((b["status"], b["mismatch_count"], out["status"]), (VERIFIED, 0, "success"))
-        self.assertEqual(b["summary"], "Equity sector exposure for International Equity Fund: 4 sectors, bonds excluded.")
+        self.assertEqual(b["summary"], "Equity sector exposure for Global Horizons Fund: 4 sectors, bonds excluded.")
         self.assertEqual(out["result"]["verification"]["status"], "verified")
         self.assertEqual(out["result"]["verification"]["figures_digest"], fv.figures_digest(out["result"]))
         self.assertEqual(b["checks_skipped"], [])
 
     def test_no_equity_holdings_is_verified_and_described(self):
-        out = self.agent(answer_verifier=AnswerVerifier()).answer_question("Show sector exposure for Fixed Income Plus")
+        out = self.agent(answer_verifier=AnswerVerifier()).answer_question("Show sector exposure for Anchor Bond")
         self.assertEqual((out["status"], self.block(out)["status"]), ("no_equity_holdings", VERIFIED))
         self.assertIn("no equity holdings", self.block(out)["summary"])
 
@@ -235,7 +235,7 @@ class TestExposureResponses(Base):
         self.assertEqual(out["result"]["exposures"], [])
 
     def test_failed_financial_verification_stays_withheld_and_is_reported_as_failed(self):
-        bad = copy.deepcopy(self.calc.calculate("International Equity Fund"))
+        bad = copy.deepcopy(self.calc.calculate("Global Horizons Fund"))
         bad["exposures"][0]["exposure_pct"] += 7.0
         fake = MagicMock()
         fake.calculate.return_value = bad
@@ -286,7 +286,7 @@ class TestExposureResponses(Base):
 
     def test_disabled_verification_keeps_failed_and_unverified_distinct(self):
         disabled = self.agent(answer_verifier=AnswerVerifier(), financial_verifier=None).answer_question(EXPOSURE_Q)
-        bad = copy.deepcopy(self.calc.calculate("International Equity Fund"))
+        bad = copy.deepcopy(self.calc.calculate("Global Horizons Fund"))
         bad["exposures"][0]["exposure_pct"] += 7.0
         fake = MagicMock()
         fake.calculate.return_value = bad
@@ -315,8 +315,8 @@ class TestExposureResponses(Base):
         service_agent = PortfolioAgent(db=service.db, sql_tool=service.sql_tool, exposure_tool=service.exposure_tool, intent_classifier=None, financial_verifier=None)
         a = service_agent.answer_question(EXPOSURE_Q)["result"]
         self.assertEqual((a["status"], a["exposures"], a["verification"]["status"]), ("error", [], UNVERIFIED))
-        with patch.object(service.exposure_tool, "calculate", return_value={**service.exposure_tool.calculate("International Equity Fund")}):
-            ok = service.exposure("International Equity Fund")          # the API endpoint always runs the real verifier
+        with patch.object(service.exposure_tool, "calculate", return_value={**service.exposure_tool.calculate("Global Horizons Fund")}):
+            ok = service.exposure("Global Horizons Fund")          # the API endpoint always runs the real verifier
         self.assertEqual(ok["verification"]["status"], VERIFIED)
 
     def test_hybrid_cannot_mark_exposure_verified_when_the_verifier_is_disabled(self):
@@ -383,9 +383,9 @@ class TestHybridResponses(Base):
         base = self.raw_hybrid()
         cases = {
             "portfolio id differs": lambda r: r["portfolio"].__setitem__("portfolio_id", 3),
-            "portfolio name differs": lambda r: r["portfolio"].__setitem__("portfolio_name", "Growth Equity Fund"),
-            "sql asked about another portfolio": lambda r: r["components"]["sql"].__setitem__("question", "Show the holdings in the Growth Equity Fund"),
-            "sql rows from another portfolio": lambda r: r["components"]["sql"]["rows"][0].update(portfolio_name="Balanced Portfolio") or r["components"]["sql"]["columns"].append("portfolio_name") or [row.update(portfolio_name="Balanced Portfolio") for row in r["components"]["sql"]["rows"]],
+            "portfolio name differs": lambda r: r["portfolio"].__setitem__("portfolio_name", "Summit Leaders Fund"),
+            "sql asked about another portfolio": lambda r: r["components"]["sql"].__setitem__("question", "Show the holdings in the Summit Leaders Fund"),
+            "sql rows from another portfolio": lambda r: r["components"]["sql"]["rows"][0].update(portfolio_name="Keystone Blend Portfolio") or r["components"]["sql"]["columns"].append("portfolio_name") or [row.update(portfolio_name="Keystone Blend Portfolio") for row in r["components"]["sql"]["rows"]],
         }
         for label, mutate in cases.items():
             with self.subTest(label):
@@ -449,7 +449,7 @@ class TestHybridResponses(Base):
 
     def test_sql_success_with_exposure_failure_stays_partial_and_verifies_what_it_shows(self):
         calc = MagicMock(wraps=self.calc)
-        calc.calculate.return_value = {"status": "error", "tool": "exposure_calculator", "portfolio_id": 7, "portfolio_name": "International Equity Fund",
+        calc.calculate.return_value = {"status": "error", "tool": "exposure_calculator", "portfolio_id": 7, "portfolio_name": "Global Horizons Fund",
                                        "exposures": [], "total_equity_weight_pct": 0.0, "error": "Calculation failed: boom"}
         out = self.agent(answer_verifier=AnswerVerifier(), exposure_tool=calc).answer_question(HYBRID_Q)
         self.assertEqual((out["status"], out["result"]["complete"]), ("partial", False))
@@ -513,7 +513,7 @@ class TestHybridResponses(Base):
 class TestScenarioResponses(Base):
     """Scenario answers: the arithmetic is verified independently by ScenarioVerifier; AnswerVerifier checks structure and provenance."""
 
-    Q = "Stress test the International Equity Fund under a 20% market decline."
+    Q = "Stress test the Global Horizons Fund under a 20% market decline."
 
     def good(self, question=None):
         return self.raw(question or self.Q)          # response before answer verification (carries ScenarioVerifier's verdict)
@@ -542,7 +542,7 @@ class TestScenarioResponses(Base):
         self.assertGreater(b["checks_run"], 20)
         self.assertEqual(b["checks_skipped"], [])
         self.assertIn("Hypothetical scenario", b["summary"])
-        self.assertIn("International Equity Fund", b["summary"])
+        self.assertIn("Global Horizons Fund", b["summary"])
         self.assertEqual(out["result"]["verification"]["figures_digest"], scenario_digest(out["result"]))
         self.assertEqual(len(out["result"]["sector_impacts"]), 4)
 
@@ -556,7 +556,7 @@ class TestScenarioResponses(Base):
                     self.assertEqual(self.block(out)["status"], VERIFIED, self.block(out)["mismatches"])
 
     def test_bond_only_portfolio_and_missing_aum_are_accepted(self):
-        out = self.verifier.verify_response(self.raw("Run a severe market stress scenario for the Fixed Income Plus."))
+        out = self.verifier.verify_response(self.raw("Run a severe market stress scenario for the Anchor Bond."))
         self.assertEqual((out["status"], self.block(out)["status"]), ("no_equity_holdings", VERIFIED))
         self.assertIn("nothing to shock", self.block(out)["summary"])
 
@@ -564,7 +564,7 @@ class TestScenarioResponses(Base):
         agent = self.agent(answer_verifier=AnswerVerifier())
         out = agent.answer_question(self.Q)
         self.assertEqual((out["selected_tool"], out["status"], self.block(out)["status"]), ("scenario_analysis", "success", VERIFIED))
-        invalid = agent.answer_question("Stress test the International Equity Fund under a 250% market decline")
+        invalid = agent.answer_question("Stress test the Global Horizons Fund under a 250% market decline")
         self.assertEqual((invalid["status"], self.block(invalid)["status"]), ("error", NOT_APPLICABLE))
         self.assertIn("between -100%", invalid["error"])
         unresolved = agent.answer_question("Run a stress test for the Atlantis Fund under a 20% market decline")
@@ -614,7 +614,7 @@ class TestScenarioResponses(Base):
         self.assertNotIn(-12.0, [out["result"].get("estimated_portfolio_impact_pct")])
 
     def test_portfolio_mismatch(self):
-        for mutate in (lambda r: r.__setitem__("portfolio_id", 3), lambda r: r.__setitem__("portfolio_name", "Growth Equity Fund")):
+        for mutate in (lambda r: r.__setitem__("portfolio_id", 3), lambda r: r.__setitem__("portfolio_name", "Summit Leaders Fund")):
             out = self.verifier.verify_response(self.mutated(mutate))
             self.assert_withheld(out, "figures_changed_after_verification")
 
@@ -698,7 +698,7 @@ class TestScenarioResponses(Base):
         self.assertIn("HYPOTHETICAL", text)
         failed = cli._format_pretty(self.verifier.verify_response(self.mutated(lambda r: r["scenario"].__setitem__("is_forecast", True))))
         self.assertIn("Answer verification: FAILED", failed)
-        self.assertNotIn("-7.6000", failed)
+        self.assertNotIn("-11.4000", failed)
         try:
             from portfolio_api.service import PortfolioService
         except ImportError:
@@ -851,7 +851,7 @@ class TestInterfaces(Base):
         failed = cli._format_pretty(self.verifier.verify_response(bad))
         self.assertIn("Answer verification: FAILED", failed)
         self.assertIn("row_count is 1 but 10 rows", failed)
-        self.assertNotIn("Growth Equity Fund", failed)       # withheld rows are not printed
+        self.assertNotIn("Summit Leaders Fund", failed)       # withheld rows are not printed
         with self.verifier_only_fault():
             unverified = cli._format_pretty(agent.answer_question(EXPOSURE_Q))
         self.assertIn("Answer verification: UNVERIFIED", unverified)

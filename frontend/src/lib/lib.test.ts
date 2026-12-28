@@ -37,7 +37,7 @@ describe('formatting', () => {
     expect(formatCell('quantity', 2500)).toBe('2,500');
     expect(formatCell('tech_percentage', 84.67)).toBe('84.67%');
     expect(formatCell('anything', null)).toBe('—');
-    expect(formatCell('symbol', 'AAPL')).toBe('AAPL');
+    expect(formatCell('symbol', 'NVLX')).toBe('NVLX');
     expect(formatNumber(0.5)).toBe('0.5');
   });
 
@@ -63,7 +63,7 @@ describe('csv export', () => {
 });
 
 const exposure = (total: number, exposures: [string, number][]): ExposureResult => ({
-  status: 'success', tool: 'exposure_calculator', portfolio_id: 4, portfolio_name: 'Balanced Portfolio',
+  status: 'success', tool: 'exposure_calculator', portfolio_id: 4, portfolio_name: 'Keystone Blend Portfolio',
   exposure_basis: '', asset_filter: '', total_holdings_count: 8, equity_holdings_count: 4, excluded_bond_holdings: 4,
   unmapped_equity_holdings: 0, error: null, total_equity_weight_pct: total,
   exposures: exposures.map(([sector, pct]) => ({ sector, exposure_pct: pct, weight_fraction: pct / 100, holding_count: 1 })),
@@ -95,8 +95,8 @@ describe('exposure helpers', () => {
 
   it('picks the largest Stock holding per sector and ignores bonds', () => {
     const h = (symbol: string, sector: string | null, weight: number, type = 'Stock'): Holding => ({ symbol, company_name: symbol, asset_type: type, sector, quantity: 1, cost_basis: 1, current_price: 1, current_weight: weight });
-    const best = largestStockBySector([h('AAPL', 'Technology', 0.12), h('MSFT', 'Technology', 0.1), h('UST', null, 0.25, 'Bond'), h('JPM', 'Financials', 0.08)]);
-    expect(best.Technology.symbol).toBe('AAPL');
+    const best = largestStockBySector([h('NVLX', 'Technology', 0.12), h('CRDT', 'Technology', 0.1), h('UST', null, 0.25, 'Bond'), h('JPM', 'Financials', 0.08)]);
+    expect(best.Technology.symbol).toBe('NVLX');
     expect(best.Financials.symbol).toBe('JPM');
     expect(Object.keys(best)).toHaveLength(2);
   });

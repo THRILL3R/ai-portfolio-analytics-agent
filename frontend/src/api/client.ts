@@ -1,4 +1,5 @@
 import type { AgentResponse, Evaluation, ExposureResult, Health, PortfolioDetail, PortfolioSummary, ScenarioOptions, ScenarioResult, SessionState } from './types';
+import { getUploadId, setUploadId } from './upload';
 
 /** Error with a user-presentable message. Never contains stack traces or server internals. */
 export class ApiError extends Error {
@@ -30,11 +31,16 @@ export function onUnauthorized(listener: Listener): () => void {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const uploadId = getUploadId();
   try {
     response = await fetch(path, {
       ...init,
       credentials: 'same-origin', // the signed session cookie travels with same-origin requests only; JavaScript never sees it
-      headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(uploadId ? { 'X-Upload-Id': uploadId } : {}),
+      },
     });
   } catch {
     throw new ApiError(`The local server is not reachable. ${SERVER_HINT}`);
@@ -47,6 +53,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* non-JSON error body: use the generic message below */
     }
+    if (response.status === 404 && uploadId && detail.includes('uploaded portfolio')) setUploadId(null);
     if (response.status === 401 && !path.startsWith('/api/auth/')) {
       unauthorizedListeners.forEach((listener) => listener());
       throw new ApiError(SESSION_EXPIRED, 401);
@@ -57,6 +64,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  uploadState: () => request<{ enabled: boolean }>('/api/upload'),
+  upload: (csv: string) => request<{ upload_id: string; holdings: number }>('/api/upload', { method: 'POST', body: JSON.stringify({ csv }) }),
+  removeUpload: () => request<{ removed: boolean }>('/api/upload', { method: 'DELETE' }),
   session: () => request<SessionState>('/api/auth/session'),
   login: (code: string) => request<{ authenticated: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ code }) }),
   logout: () => request<{ authenticated: boolean }>('/api/auth/logout', { method: 'POST' }),

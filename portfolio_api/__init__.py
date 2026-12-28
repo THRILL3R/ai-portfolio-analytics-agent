@@ -1,1 +1,1 @@
-"""Local HTTP adapter exposing the existing agent to the web frontend."""
+"""Local HTTP adapter exposing the existing portfolio agent to the web frontend."""

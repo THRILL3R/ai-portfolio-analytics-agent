@@ -85,7 +85,7 @@ class TestIndependence(RealDbCase):
     def test_verifier_sql_is_plain_single_table_reads_with_no_sql_aggregation(self):
         issued = []
         real = self.db.execute_read_only
-        calculated = self.result("Balanced Portfolio")  # computed first, so the spy sees the verifier's queries only
+        calculated = self.result("Keystone Blend Portfolio")  # computed first, so the spy sees the verifier's queries only
 
         def spy(sql, params=None):
             issued.append(sql)
@@ -107,7 +107,7 @@ class TestIndependence(RealDbCase):
             return real(sql, params)
 
         with patch.object(self.db, "execute_read_only", side_effect=spy):
-            self.calc.calculate("Balanced Portfolio")
+            self.calc.calculate("Keystone Blend Portfolio")
         self.assertTrue(any("GROUP BY" in s for s in calc_sql))
         self.assertTrue(set(calc_sql).isdisjoint({fv.SQL_PORTFOLIO, fv.SQL_HOLDINGS, fv.SQL_SECURITIES, fv.SQL_SECTORS}))
 
@@ -115,7 +115,7 @@ class TestIndependence(RealDbCase):
         with patch.object(ExposureCalculator, "calculate", side_effect=AssertionError("calculator must not be used")), \
              patch.object(ExposureCalculator, "resolve_portfolio", side_effect=AssertionError("calculator must not be used")):
             exp = FinancialVerifier(self.db).compute_expected(3)
-        self.assertEqual(exp.portfolio_name, "Tech Innovation Fund")
+        self.assertEqual(exp.portfolio_name, "Quantum Systems Fund")
         self.assertAlmostEqual(exp.sector_pct["Technology"], 100.0, places=9)
 
     def test_a_calculator_with_a_sql_bug_is_caught_because_the_verifier_does_not_share_that_sql(self):
@@ -131,7 +131,7 @@ class TestIndependence(RealDbCase):
                     sql = sql.replace("AND sec.asset_type = 'Stock' ", "").replace("JOIN sectors sect", "LEFT JOIN sectors sect")
                 return real.execute_read_only(sql, params)
 
-        buggy = ExposureCalculator(db=BuggyDb()).calculate("Balanced Portfolio")
+        buggy = ExposureCalculator(db=BuggyDb()).calculate("Keystone Blend Portfolio")
         self.assertIn(None, [e["sector"] for e in buggy["exposures"]])  # the injected bug really changed the output
         verdict = FinancialVerifier(BuggyDb()).verify(buggy)  # even sharing the (bugged) db object, the verifier's path is unaffected
         self.assertEqual(verdict.status, FAILED)
@@ -160,22 +160,22 @@ class TestIndependence(RealDbCase):
 # ======================================================================================
 class TestCorrectResults(RealDbCase):
     def test_q9_tech_innovation_fund_is_verified(self):
-        r = self.result("Tech Innovation Fund")
+        r = self.result("Quantum Systems Fund")
         v = self.verifier.verify(r)
         self.assertEqual(v.status, VERIFIED, v.summary())
         self.assertEqual([(e["sector"], e["exposure_pct"]) for e in r["exposures"]], [("Technology", 100.0)])
         self.assertGreater(v.checks_run, 10)
 
     def test_q10_international_equity_fund_multiple_sectors_is_verified(self):
-        r = self.result("International Equity Fund")
+        r = self.result("Global Horizons Fund")
         v = self.verifier.verify(r)
         self.assertEqual(v.status, VERIFIED, v.summary())
-        self.assertEqual({e["sector"]: e["exposure_pct"] for e in r["exposures"]}, {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0})
+        self.assertEqual({e["sector"]: e["exposure_pct"] for e in r["exposures"]}, {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0})
         exp = self.verifier.compute_expected(r["portfolio_id"])
-        self.assertEqual({s: round(p, 6) for s, p in exp.sector_pct.items()}, {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0})
+        self.assertEqual({s: round(p, 6) for s, p in exp.sector_pct.items()}, {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0})
 
     def test_bonds_are_excluded_and_nothing_is_renormalised(self):
-        r = self.result("Balanced Portfolio")
+        r = self.result("Keystone Blend Portfolio")
         self.assertGreater(r["excluded_bond_holdings"], 0)
         self.assertLess(r["total_equity_weight_pct"], 100.0)  # not rescaled to 100
         v = self.verifier.verify(r)
@@ -186,7 +186,7 @@ class TestCorrectResults(RealDbCase):
         self.assertGreater(exp.bond_weight_pct, 0)
 
     def test_portfolio_with_only_bonds_has_no_equity_exposure(self):
-        r = self.result("Fixed Income Plus")
+        r = self.result("Anchor Bond")
         self.assertEqual(r["status"], "no_equity_holdings")
         v = self.verifier.verify(r)
         self.assertEqual(v.status, VERIFIED, v.summary())
@@ -200,7 +200,7 @@ class TestCorrectResults(RealDbCase):
                 self.assertEqual(v.status, VERIFIED, v.summary())
 
     def test_verification_block_shape(self):
-        block = apply_verification(self.result("International Equity Fund"), self.verifier.verify(self.result("International Equity Fund")))["verification"]
+        block = apply_verification(self.result("Global Horizons Fund"), self.verifier.verify(self.result("Global Horizons Fund")))["verification"]
         self.assertEqual(block["status"], VERIFIED)
         self.assertTrue(block["verified"])
         self.assertEqual(block["mismatches"], [])
@@ -323,8 +323,8 @@ class TestCraftedEdgeCases(unittest.TestCase):
 # ======================================================================================
 class TestCorruptedResultsAreDetected(RealDbCase):
     def setUp(self):
-        self.good = self.result("International Equity Fund")      # 4 sectors, no bonds
-        self.balanced = self.result("Balanced Portfolio")         # bonds present, total < 100
+        self.good = self.result("Global Horizons Fund")      # 4 sectors, no bonds
+        self.balanced = self.result("Keystone Blend Portfolio")         # bonds present, total < 100
 
     def fails_with(self, corrupted, *expected_codes):
         v = self.verifier.verify(corrupted)
@@ -398,7 +398,7 @@ class TestCorruptedResultsAreDetected(RealDbCase):
         self.fails_with(r, "sector_pct_mismatch", "total_inconsistent")
 
     def test_incorrect_portfolio_identity(self):
-        self.fails_with(self.mutated(portfolio_name="Growth Equity Fund"), "portfolio_name_mismatch")
+        self.fails_with(self.mutated(portfolio_name="Summit Leaders Fund"), "portfolio_name_mismatch")
         other = self.mutated(portfolio_id=self.balanced["portfolio_id"])  # right name, someone else's id
         self.fails_with(other, "portfolio_name_mismatch")
 
@@ -410,7 +410,7 @@ class TestCorruptedResultsAreDetected(RealDbCase):
 
     def test_status_must_match_the_data(self):
         self.fails_with(self.mutated(status="no_equity_holdings"), "status_mismatch")
-        empty = self.result("Fixed Income Plus")
+        empty = self.result("Anchor Bond")
         self.fails_with({**empty, "status": "success"}, "status_mismatch")
 
     def test_duplicate_sector(self):
@@ -458,7 +458,7 @@ class TestFailureHandling(RealDbCase):
     def test_database_failure_during_verification_is_unverified_not_verified(self):
         broken = MagicMock()
         broken.execute_read_only.side_effect = ReadOnlyQueryError("database is locked")
-        v = FinancialVerifier(broken).verify(self.result("Tech Innovation Fund"))
+        v = FinancialVerifier(broken).verify(self.result("Quantum Systems Fund"))
         self.assertEqual(v.status, UNVERIFIED)
         self.assertFalse(v.verified)
         self.assertEqual(v.mismatches, [])
@@ -473,22 +473,22 @@ class TestFailureHandling(RealDbCase):
                 return real(sql, params)
 
             with self.subTest(failing[:40]), patch.object(self.db, "execute_read_only", side_effect=flaky):
-                self.assertEqual(FinancialVerifier(self.db).verify(self.result("Tech Innovation Fund")).status, UNVERIFIED)
+                self.assertEqual(FinancialVerifier(self.db).verify(self.result("Quantum Systems Fund")).status, UNVERIFIED)
 
     def test_unexpected_exception_in_the_database_layer_is_contained(self):
         broken = MagicMock()
         broken.execute_read_only.side_effect = RuntimeError("boom")
-        self.assertEqual(FinancialVerifier(broken).verify(self.result("Tech Innovation Fund")).status, UNVERIFIED)
+        self.assertEqual(FinancialVerifier(broken).verify(self.result("Quantum Systems Fund")).status, UNVERIFIED)
 
     def test_sqlglot_fail_closed_applies_to_verification_queries(self):
-        good = self.result("Tech Innovation Fund")
+        good = self.result("Quantum Systems Fund")
         with patch.object(sql_ast, "sqlglot", None):
             v = FinancialVerifier(self.db).verify(good)
         self.assertEqual(v.status, UNVERIFIED)  # the verifier's own SQL is also AST-validated; no query ran
 
     def test_verifier_cannot_write(self):
         before = self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"]
-        self.verifier.verify(self.result("Balanced Portfolio"))
+        self.verifier.verify(self.result("Keystone Blend Portfolio"))
         after = self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"]
         self.assertEqual(before, after)
         for sql in (fv.SQL_PORTFOLIO, fv.SQL_HOLDINGS, fv.SQL_SECURITIES, fv.SQL_SECTORS):
@@ -501,7 +501,7 @@ class TestFailureHandling(RealDbCase):
     # ---- response policy ------------------------------------------------------------
 
     def corrupted(self):
-        r = copy.deepcopy(self.result("International Equity Fund"))
+        r = copy.deepcopy(self.result("Global Horizons Fund"))
         r["exposures"][0]["exposure_pct"] += 7.0
         return r
 
@@ -515,17 +515,17 @@ class TestFailureHandling(RealDbCase):
         self.assertEqual(out["verification"]["status"], FAILED)
         self.assertFalse(out["verification"]["verified"])
         self.assertEqual(out["verification"]["rejected_result"]["exposures"], bad["exposures"])  # kept for diagnosis only
-        self.assertEqual(out["portfolio_name"], "International Equity Fund")
+        self.assertEqual(out["portfolio_name"], "Global Horizons Fund")
         self.assertNotIn("verification", bad)  # the input is not mutated
 
     def test_response_keys_are_preserved(self):
-        good = self.result("Balanced Portfolio")
+        good = self.result("Keystone Blend Portfolio")
         for result in (apply_verification(good, self.verifier.verify(good)), apply_verification(self.corrupted(), FinancialVerifier(self.db).verify(self.corrupted()))):
             self.assertTrue(set(good) <= set(result))
         self.assertEqual({k: v for k, v in apply_verification(good, self.verifier.verify(good)).items() if k != "verification"}, good)
 
     def test_unverified_result_withholds_the_figures(self):
-        good = self.result("Tech Innovation Fund")
+        good = self.result("Quantum Systems Fund")
         v = FinancialVerifier(MagicMock(execute_read_only=MagicMock(side_effect=ReadOnlyQueryError("x")))).verify(good)
         out = apply_verification(good, v)
         self.assertEqual(out["status"], "error")                       # no longer looks like a normal success
@@ -537,11 +537,11 @@ class TestFailureHandling(RealDbCase):
         self.assertFalse(out["verification"]["verified"])
         self.assertEqual(out["verification"]["mismatches"], [])        # nothing was disproved
         self.assertEqual(out["verification"]["rejected_result"]["exposures"], good["exposures"])  # kept for diagnosis only
-        self.assertEqual(out["portfolio_name"], "Tech Innovation Fund")
+        self.assertEqual(out["portfolio_name"], "Quantum Systems Fund")
         self.assertTrue(set(good) <= set(out))                         # response keys preserved
 
     def test_failed_and_unverified_are_distinguishable(self):
-        good = self.result("International Equity Fund")
+        good = self.result("Global Horizons Fund")
         bad = copy.deepcopy(good)
         bad["exposures"][0]["exposure_pct"] += 7.0
         failed = apply_verification(bad, self.verifier.verify(bad))
@@ -562,8 +562,8 @@ class TestFailureHandling(RealDbCase):
 
     def test_agent_returns_verified_exposure_for_q9_and_q10(self):
         agent = self.agent()
-        for question, portfolio in (("What are the sector exposures for the Tech Innovation Fund?", "Tech Innovation Fund"),
-                                    ("Calculate the sector exposure breakdown for international equity", "International Equity Fund")):
+        for question, portfolio in (("What are the sector exposures for the Quantum Systems Fund?", "Quantum Systems Fund"),
+                                    ("Calculate the sector exposure breakdown for global horizons", "Global Horizons Fund")):
             with self.subTest(portfolio):
                 r = agent.answer_question(question)
                 self.assertEqual((r["status"], r["selected_tool"]), ("success", "exposure_calculator"))
@@ -575,7 +575,7 @@ class TestFailureHandling(RealDbCase):
         bad = self.corrupted()
         fake_calc = MagicMock()
         fake_calc.calculate.return_value = bad
-        r = self.agent(calculator=fake_calc).answer_question("Calculate the sector exposure breakdown for international equity")
+        r = self.agent(calculator=fake_calc).answer_question("Calculate the sector exposure breakdown for global horizons")
         self.assertEqual(r["status"], "error")
         self.assertIn("failed independent verification", r["error"])
         self.assertEqual(r["result"]["exposures"], [])
@@ -583,7 +583,7 @@ class TestFailureHandling(RealDbCase):
 
     def test_agent_withholds_the_figures_when_verification_cannot_run(self):
         broken_verifier = FinancialVerifier(MagicMock(execute_read_only=MagicMock(side_effect=ReadOnlyQueryError("down"))))
-        r = self.agent(verifier=broken_verifier).answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        r = self.agent(verifier=broken_verifier).answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual((r["status"], r["selected_tool"]), ("error", "exposure_calculator"))
         self.assertIn("could not be completed", r["error"])
         self.assertEqual((r["result"]["exposures"], r["result"]["total_equity_weight_pct"]), ([], 0.0))
@@ -596,7 +596,7 @@ class TestFailureHandling(RealDbCase):
 
     def test_with_no_verifier_the_figures_are_withheld_not_shown_unchecked(self):
         agent = PortfolioAgent(db=self.db, sql_tool=SQLQueryTool(db=self.db, use_gemini=False), intent_classifier=None, financial_verifier=None, answer_verifier=None)
-        r = agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        r = agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual((r["status"], r["result"]["exposures"], r["result"]["total_equity_weight_pct"]), ("error", [], 0.0))
         self.assertEqual(r["result"]["verification"]["status"], UNVERIFIED)          # "could not be checked", not "failed"
         self.assertEqual(r["result"]["verification"]["mismatches"], [])
@@ -626,7 +626,7 @@ class TestFailureHandling(RealDbCase):
     def test_database_failure_only_in_verification_withholds_figures_in_the_agent(self):
         agent = self.agent()
         with self.verifier_only_fault(self.db):
-            r = agent.answer_question("Calculate the sector exposure breakdown for international equity")
+            r = agent.answer_question("Calculate the sector exposure breakdown for global horizons")
         self.assertEqual(r["status"], "error")
         self.assertEqual(r["result"]["exposures"], [])
         self.assertEqual(r["result"]["total_equity_weight_pct"], 0.0)
@@ -640,7 +640,7 @@ class TestFailureHandling(RealDbCase):
             self.skipTest("FastAPI adapter dependencies not installed")
         service = PortfolioService(use_llm=False, use_intent_classifier=False)
         agent = PortfolioAgent(db=service.db, sql_tool=service.sql_tool, exposure_tool=service.exposure_tool, intent_classifier=None)
-        question, portfolio = "Calculate the sector exposure breakdown for international equity", "International Equity Fund"
+        question, portfolio = "Calculate the sector exposure breakdown for global horizons", "Global Horizons Fund"
         keys = ("status", "exposures", "total_equity_weight_pct", "error", "portfolio_name", "portfolio_id")
 
         # healthy: both verified, same figures
@@ -666,11 +666,11 @@ class TestFailureHandling(RealDbCase):
     def test_failed_and_unverified_responses_expose_no_figures_anywhere_but_the_diagnostic_block(self):
         agent = self.agent()
         with self.verifier_only_fault(self.db):
-            unverified = agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+            unverified = agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         bad = self.corrupted()
         fake = MagicMock()
         fake.calculate.return_value = bad
-        failed = self.agent(calculator=fake).answer_question("Calculate the sector exposure breakdown for international equity")
+        failed = self.agent(calculator=fake).answer_question("Calculate the sector exposure breakdown for global horizons")
         for response in (unverified, failed):
             shown = {k: v for k, v in response["result"].items() if k != "verification"}
             self.assertEqual(shown["exposures"], [])
@@ -684,18 +684,18 @@ class TestFailureHandling(RealDbCase):
         import main as cli
 
         agent = self.agent()
-        verified = cli._format_pretty(agent.answer_question("What are the sector exposures for the Tech Innovation Fund?"))
+        verified = cli._format_pretty(agent.answer_question("What are the sector exposures for the Quantum Systems Fund?"))
         self.assertIn("Verification: VERIFIED", verified)
         self.assertIn("Technology", verified)
         with self.verifier_only_fault(self.db):
-            unverified = cli._format_pretty(agent.answer_question("What are the sector exposures for the Tech Innovation Fund?"))
+            unverified = cli._format_pretty(agent.answer_question("What are the sector exposures for the Quantum Systems Fund?"))
         self.assertIn("Verification: UNVERIFIED", unverified)
         self.assertIn("withheld", unverified)
         self.assertNotIn("Technology", unverified)
         self.assertNotIn("Exposure %", unverified)
         fake = MagicMock()
         fake.calculate.return_value = self.corrupted()
-        failed = cli._format_pretty(self.agent(calculator=fake).answer_question("Calculate the sector exposure breakdown for international equity"))
+        failed = cli._format_pretty(self.agent(calculator=fake).answer_question("Calculate the sector exposure breakdown for global horizons"))
         self.assertIn("Verification: FAILED", failed)
         self.assertNotIn("| Energy", failed)  # no sector table row; the failure text may quote the disproved value
         self.assertNotIn("Verification: VERIFIED", failed + unverified)
@@ -709,12 +709,12 @@ class TestFailureHandling(RealDbCase):
         except ImportError:
             self.skipTest("FastAPI adapter dependencies not installed")
         service = PortfolioService(use_llm=False, use_intent_classifier=False)
-        ok = service.exposure("International Equity Fund")
+        ok = service.exposure("Global Horizons Fund")
         self.assertEqual(ok["verification"]["status"], VERIFIED)
-        self.assertEqual({e["sector"]: e["exposure_pct"] for e in ok["exposures"]}, {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0})
+        self.assertEqual({e["sector"]: e["exposure_pct"] for e in ok["exposures"]}, {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0})
         bad = self.corrupted()
         with patch.object(service.exposure_tool, "calculate", return_value=bad):
-            out = service.exposure("International Equity Fund")
+            out = service.exposure("Global Horizons Fund")
         self.assertEqual((out["status"], out["exposures"]), ("error", []))
         err = service.exposure("Nonexistent Fund")
         self.assertEqual(err["status"], "error")

@@ -78,13 +78,13 @@ _GOODBYE_RE = re.compile(r"^(?:bye+|goodbye|good ?night|see you(?: later| soon)?
 CONVERSATION_EXAMPLE_QUESTIONS: List[str] = [
     "How many portfolios do we have in total?",
     "What are the names of all active portfolios?",
-    "Show me the top 5 holdings by cost basis in the Growth Equity Fund",
-    "What are the sector exposures for the Tech Innovation Fund?",
+    "Show me the top 5 holdings by cost basis in the Summit Leaders Fund",
+    "What are the sector exposures for the Quantum Systems Fund?",
 ]
 
 _CONVERSATION_MESSAGES: Dict[str, str] = {
     "greeting": (
-        "Hello! I'm the portfolio analytics assistant. I can answer questions about "
+        "Hello! I'm your portfolio analytics assistant. I can answer questions about "
         "portfolios, holdings, securities and sectors, and calculate sector exposure. "
         "Try one of these:"
     ),
@@ -302,7 +302,11 @@ class PortfolioAgent:
         if self._is_exposure_question(question):
             return self._handle_exposure(question)
         if hint == Intent.SECTOR_EXPOSURE and not self._has_exposure_exclusion(question) and not historical:
-            return self._handle_exposure(question, prefer_known_name=True)
+            # The classifier alone must not send a question to the exposure calculator unless a portfolio can be
+            # identified: otherwise a plain data question ("total number of technology funds") would end in a
+            # "which portfolio?" error. Without a portfolio it is answered by the SQL tool like any other data question.
+            if self._known_portfolio_name(question) or self._extract_portfolio_name(question):
+                return self._handle_exposure(question, prefer_known_name=True)
         return self._handle_sql(question, allow_gemini=allow_gemini, gemini_skip_reason=gemini_skip_reason)
 
     @staticmethod
@@ -418,7 +422,7 @@ class PortfolioAgent:
         """
         norm = question.strip()
 
-        # 1. Quoted portfolio name: "Tech Innovation Fund" or 'Tech Innovation Fund'
+        # 1. Quoted portfolio name: "Quantum Systems Fund" or 'Quantum Systems Fund'
         quoted_match = re.search(r"""["']([^"']+)["']""", norm)
         if quoted_match:
             return quoted_match.group(1).strip()
@@ -446,7 +450,7 @@ class PortfolioAgent:
             ):
                 return candidate
 
-        # 4. Pattern: "... in <Sector> in <Portfolio>" (e.g., "in Technology in Tech Innovation Fund")
+        # 4. Pattern: "... in <Sector> in <Portfolio>" (e.g., "in Technology in Quantum Systems Fund")
         double_in = re.search(
             r"\bin\s+[a-zA-Z]+\s+in\s+(?:the\s+)?(.+?)(?:\?|$)",
             norm,
@@ -463,7 +467,7 @@ class PortfolioAgent:
             ):
                 return candidate
 
-        # 5. Pattern: "in <name>" (e.g., "in Tech Innovation Fund")
+        # 5. Pattern: "in <name>" (e.g., "in Quantum Systems Fund")
         in_match = re.search(
             r"\bin\s+(?:the\s+)?(.+?)(?:\?|$)",
             norm,
@@ -520,7 +524,7 @@ class PortfolioAgent:
                 error=(
                     "Could not determine which portfolio to analyse. "
                     "Please specify a portfolio name, e.g. "
-                    "'Show sector exposure for Tech Innovation Fund'."
+                    "'Show sector exposure for Quantum Systems Fund'."
                 ),
             )
 
@@ -571,13 +575,13 @@ class PortfolioAgent:
             return self._make_response(
                 status="error", question=question, selected_tool=SCENARIO_TOOL, route_reason=reason, result=None,
                 error="Please state the scenario: a predefined one (broad market downturn, severe market stress, technology sell-off, "
-                      "energy shock) or a shock, e.g. 'Stress test the International Equity Fund under a 20% market decline'.",
+                      "energy shock) or a shock, e.g. 'Stress test the Global Horizons Fund under a 20% market decline'.",
             )
         portfolio_text = self._known_portfolio_name(question) or self._scenario_portfolio_text(question)
         if not portfolio_text:
             return self._make_response(
                 status="error", question=question, selected_tool=SCENARIO_TOOL, route_reason=reason, result=None,
-                error="Please name the portfolio to stress, e.g. 'What happens to the Tech Innovation Fund if Technology falls 25%?'.",
+                error="Please name the portfolio to stress, e.g. 'What happens to the Quantum Systems Fund if Technology falls 25%?'.",
             )
         tool = ScenarioTool(self.db, self.exposure_tool, self.scenario_verifier)
         result = tool.run(portfolio_text, spec.get("scenario_id"), spec.get("market_shock_pct"), spec.get("sector_shocks"))
@@ -595,7 +599,7 @@ class PortfolioAgent:
                 selected_tool=HYBRID_TOOL,
                 route_reason=reason,
                 result=None,
-                error="Could not determine which portfolio to analyse. Please name one, e.g. 'Show the holdings and sector exposure for the Tech Innovation Fund'.",
+                error="Could not determine which portfolio to analyse. Please name one, e.g. 'Show the holdings and sector exposure for the Quantum Systems Fund'.",
             )
         tool = HybridAnalysisTool(self.sql_tool, self.exposure_tool, self.financial_verifier)
         result = tool.execute(question, portfolio_text, allow_gemini=allow_gemini, gemini_skip_reason=gemini_skip_reason)

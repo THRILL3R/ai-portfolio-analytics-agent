@@ -9,26 +9,27 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 logger = logging.getLogger(__name__)
 
-# Expected table row counts from the original assessment datasets
+# Expected table row counts of the sample data (scripts/generate_sample_data.py)
 EXPECTED_TABLE_COUNTS: Dict[str, int] = {
     "sectors": 10,
     "securities": 30,
     "benchmarks": 13,
     "portfolios": 13,
     "holdings": 95,
-    "transactions": 24,
-    "historical_prices": 330,
-    "portfolio_performance": 44,
-    "risk_metrics": 44,
+    "transactions": 40,
+    "historical_prices": 15690,
+    "portfolio_performance": 312,
+    "risk_metrics": 312,
 }
 
 # Total expected records across all nine tables
-TOTAL_EXPECTED_RECORDS: int = sum(EXPECTED_TABLE_COUNTS.values())  # 603
+TOTAL_EXPECTED_RECORDS: int = sum(EXPECTED_TABLE_COUNTS.values())  # 16515
 
 # Dependency-respecting load order for foreign keys
 LOAD_ORDER: List[str] = [
@@ -45,6 +46,10 @@ LOAD_ORDER: List[str] = [
 
 # Reverse dependency order for safe truncation / reset
 REVERSE_LOAD_ORDER: List[str] = list(reversed(LOAD_ORDER))
+
+# Cost limits: a read-only query can still be far too expensive (e.g. a large cross join)
+MAX_RESULT_ROWS = 5000
+QUERY_TIMEOUT_SECONDS = 5.0
 
 # Forbidden SQL keywords for read-only queries
 FORBIDDEN_SQL_KEYWORDS = (
@@ -243,6 +248,8 @@ class PortfolioDatabase:
         self.db_path = self.resolve_database_path(db_path)
         self._write_conn: Optional[sqlite3.Connection] = None
         self._read_conn: Optional[sqlite3.Connection] = None
+        self.max_result_rows = MAX_RESULT_ROWS
+        self.query_timeout_seconds = QUERY_TIMEOUT_SECONDS
 
     @staticmethod
     def resolve_project_root() -> Path:
@@ -372,13 +379,20 @@ class PortfolioDatabase:
         cleaned_sql = validate_read_only_sql(sql, self._authorised_tables())
         conn = self.get_read_only_connection()
 
+        # SQLite calls the handler every few thousand instructions; a true return aborts the query.
+        deadline = time.monotonic() + self.query_timeout_seconds
+        conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
         try:
             cursor = conn.cursor()
             if params:
                 cursor.execute(cleaned_sql, params)
             else:
                 cursor.execute(cleaned_sql)
-            rows = cursor.fetchall()
+            rows = cursor.fetchmany(self.max_result_rows + 1)
+            if len(rows) > self.max_result_rows:
+                cursor.close()
+                # Rejected rather than truncated: a partial result could pass for a complete one.
+                raise ReadOnlyQueryError(f"Query returned more than {self.max_result_rows} rows; narrow the question.")
             columns = [desc[0] for desc in cursor.description] if cursor.description else []
             result_rows = [dict(row) for row in rows]
 
@@ -388,12 +402,20 @@ class PortfolioDatabase:
                 "rows": result_rows,
                 "row_count": len(result_rows),
             }
+        except ReadOnlyQueryError:
+            raise
         except sqlite3.DatabaseError as exc:
+            if time.monotonic() > deadline:
+                raise ReadOnlyQueryError(
+                    f"Query exceeded the {self.query_timeout_seconds:g} second time limit and was stopped."
+                ) from exc
             logger.error("Read-only query execution failed: %s | Query: %s", exc, cleaned_sql)
             raise ReadOnlyQueryError(f"Database error executing query: {exc}") from exc
         except Exception as exc:
             logger.error("Unexpected error during query execution: %s", exc)
             raise ReadOnlyQueryError(f"Query execution failed: {exc}") from exc
+        finally:
+            conn.set_progress_handler(None, 0)
 
     def table_schema(self) -> str:
         """

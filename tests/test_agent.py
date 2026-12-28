@@ -73,14 +73,14 @@ class TestPortfolioAgent(unittest.TestCase):
 
     def test_05_exposure_routes_to_calculator(self):
         """Sector exposure question → ExposureCalculator."""
-        resp = self.agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        resp = self.agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "exposure_calculator")
-        self.assertEqual(resp["result"]["portfolio_name"], "Tech Innovation Fund")
+        self.assertEqual(resp["result"]["portfolio_name"], "Quantum Systems Fund")
 
     def test_06_exposure_tech_innovation_fund(self):
-        """Tech Innovation Fund → Technology 100%."""
-        resp = self.agent.answer_question("Show sector exposure for Tech Innovation Fund")
+        """Quantum Systems Fund → Technology 100%."""
+        resp = self.agent.answer_question("Show sector exposure for Quantum Systems Fund")
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "exposure_calculator")
         exposures = resp["result"]["exposures"]
@@ -89,13 +89,13 @@ class TestPortfolioAgent(unittest.TestCase):
         self.assertAlmostEqual(exposures[0]["exposure_pct"], 100.0, places=1)
 
     def test_07_exposure_international_equity_partial_name(self):
-        """'international equity' partial name → International Equity Fund."""
+        """'global horizons' partial name → Global Horizons Fund."""
         resp = self.agent.answer_question(
-            "Calculate the sector exposure breakdown for international equity"
+            "Calculate the sector exposure breakdown for global horizons"
         )
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "exposure_calculator")
-        self.assertEqual(resp["result"]["portfolio_name"], "International Equity Fund")
+        self.assertEqual(resp["result"]["portfolio_name"], "Global Horizons Fund")
         # Should have 4 sectors: Energy, Technology, Automotive, Consumer Staples
         self.assertEqual(len(resp["result"]["exposures"]), 4)
 
@@ -134,7 +134,7 @@ class TestPortfolioAgent(unittest.TestCase):
         resp = self.agent.answer_question("How many portfolios do we have in total?")
         self.assertTrue(required_keys.issubset(resp.keys()))
 
-        resp2 = self.agent.answer_question("Show sector exposure for Tech Innovation Fund")
+        resp2 = self.agent.answer_question("Show sector exposure for Quantum Systems Fund")
         self.assertTrue(required_keys.issubset(resp2.keys()))
 
     def test_13_tool_exception_handling(self):
@@ -176,7 +176,7 @@ class TestPortfolioAgent(unittest.TestCase):
         """All agent responses must be JSON-serializable."""
         questions = [
             "How many portfolios do we have in total?",
-            "Show sector exposure for Tech Innovation Fund",
+            "Show sector exposure for Quantum Systems Fund",
             "What is the meaning of life?",
             "",
         ]
@@ -227,7 +227,7 @@ class TestCLI(unittest.TestCase):
         result = self._run_cli(
             "--pretty",
             "--question",
-            "Show sector exposure for Tech Innovation Fund",
+            "Show sector exposure for Quantum Systems Fund",
         )
         self.assertEqual(result.returncode, 0, f"stderr: {result.stderr}")
         output = result.stdout

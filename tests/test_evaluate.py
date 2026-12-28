@@ -72,7 +72,7 @@ class TestCompareTables(unittest.TestCase):
         self.assertIn("Column count mismatch", failures[0])
 
     def test_07_strings_compare_exactly(self):
-        ok, _, _ = evaluate.compare_tables(["n"], [("Growth Equity Fund",)], ["n"], [("growth equity fund",)], ordered=False)
+        ok, _, _ = evaluate.compare_tables(["n"], [("Summit Leaders Fund",)], ["n"], [("summit leaders fund",)], ordered=False)
         self.assertFalse(ok)
 
 
@@ -86,14 +86,14 @@ class TestIndependentExpectations(unittest.TestCase):
         cls.db_path = cls.db.db_path
 
     def test_08_q9_tech_innovation_from_csv(self):
-        exp = evaluate.compute_expected_exposure(DATA_DIR, "Tech Innovation Fund")
+        exp = evaluate.compute_expected_exposure(DATA_DIR, "Quantum Systems Fund")
         self.assertEqual({k: round(v, 6) for k, v in exp["exposures_pct"].items()}, {"Technology": 100.0})
 
     def test_09_q10_international_equity_from_csv(self):
-        exp = evaluate.compute_expected_exposure(DATA_DIR, "International Equity Fund")
+        exp = evaluate.compute_expected_exposure(DATA_DIR, "Global Horizons Fund")
         self.assertEqual(
             {k: round(v, 6) for k, v in exp["exposures_pct"].items()},
-            {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0},
+            {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0},
         )
 
     def test_10_csv_exposure_matches_sqlite_for_every_portfolio(self):
@@ -154,7 +154,7 @@ class TestIndependentExpectations(unittest.TestCase):
     def test_13_integrity_check(self):
         integ = evaluate.check_integrity(self.db_path, DATA_DIR)
         self.assertTrue(integ["matches"])
-        self.assertEqual(integ["db_total"], 603)
+        self.assertEqual(integ["db_total"], 16515)
         self.assertEqual(integ["fk_violations"], 0)
 
 
@@ -206,9 +206,9 @@ class TestEvaluationRuns(unittest.TestCase):
                 row = resp["result"]["rows"][0]
                 key = next(iter(row))
                 row[key] = row[key] + 1.0
-            if "Tech Innovation Fund" in question:
+            if "Quantum Systems Fund" in question:
                 resp["selected_tool"] = "sql_query"
-            if "international equity" in question:
+            if "global horizons" in question:
                 resp["result"]["exposures"][0]["exposure_pct"] += 0.5
             if "active portfolios" in question:
                 resp["result"]["rows"].pop()
@@ -224,7 +224,7 @@ class TestEvaluationRuns(unittest.TestCase):
 
     def test_16_detects_bond_sector_and_ordering_errors(self):
         def mutate(question, resp):
-            if "international equity" in question:
+            if "global horizons" in question:
                 resp["result"]["exposures"].append({"sector": "Fixed Income", "exposure_pct": 10.0})
             if "average current price" in question:
                 resp["result"]["rows"].reverse()
@@ -297,14 +297,14 @@ class TestEvaluationRuns(unittest.TestCase):
             "## Verification Status",
             "says nothing about live Gemini performance",
             "## Limitations",
-            "603 DB rows vs 603 CSV rows",
+            "16515 DB rows vs 16515 CSV rows",
         ):
             self.assertIn(expected, report)
         self.assertEqual(report.count("### Q"), 10)
 
     def test_21_failed_report_explains_failures(self):
         def mutate(question, resp):
-            if "Growth Equity Fund" in question:
+            if "Summit Leaders Fund" in question:
                 resp["result"]["rows"] = resp["result"]["rows"][:3]
             return resp
 

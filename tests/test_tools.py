@@ -28,7 +28,7 @@ class TestCoreAnalyticalTools(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """Set up an isolated test database from the actual schema and CSV datasets."""
-        cls.temp_dir = tempfile.mkdtemp(prefix="tools_test_")
+        cls.temp_dir = tempfile.mkdtemp(prefix="portfolio_tools_test_")
         cls.db_path = Path(cls.temp_dir) / "test_portfolio.db"
         cls.schema_path = PortfolioDatabase.resolve_schema_path()
         cls.data_dir = PortfolioDatabase.resolve_data_dir()
@@ -120,10 +120,10 @@ class TestCoreAnalyticalTools(unittest.TestCase):
         self.assertEqual(tool_res["status"], "success")
         self.assertEqual(tool_res["row_count"], 1)
         self.assertEqual(tool_res["rows"], expected_res["rows"])
-        self.assertEqual(list(tool_res["rows"][0].values())[0], 85000000.0)
+        self.assertEqual(list(tool_res["rows"][0].values())[0], 101000000.0)
 
     def test_05_sql_q5_top_5_holdings_growth_equity_fund(self):
-        """Q5: Show me the top 5 holdings by cost basis in the Growth Equity Fund"""
+        """Q5: Show me the top 5 holdings by cost basis in the Summit Leaders Fund"""
         q_item = next(q for q in self.ground_truth if q["id"] == 5)
         question = q_item["question"]
         expected_sql = q_item["ground_truth"]["sql_query"]
@@ -134,7 +134,7 @@ class TestCoreAnalyticalTools(unittest.TestCase):
         self.assertEqual(tool_res["status"], "success")
         self.assertEqual(tool_res["row_count"], 5)
         self.assertEqual(tool_res["rows"], expected_res["rows"])
-        self.assertEqual(tool_res["query_parameters"], ["Growth Equity Fund", 5])
+        self.assertEqual(tool_res["query_parameters"], ["Summit Leaders Fund", 5])
 
     def test_06_sql_q6_average_current_price_by_sector(self):
         """Q6: What is the average current price of securities in each sector?"""
@@ -174,7 +174,7 @@ class TestCoreAnalyticalTools(unittest.TestCase):
         self.assertEqual(tool_res["status"], "success")
         self.assertEqual(tool_res["row_count"], 1)
         self.assertEqual(tool_res["rows"], expected_res["rows"])
-        self.assertEqual(tool_res["rows"][0]["portfolio_name"], "Total Stock Market Index Fund")
+        self.assertEqual(tool_res["rows"][0]["portfolio_name"], "Broad Equity Index Fund")
         self.assertEqual(tool_res["rows"][0]["sector_count"], 6)
         self.assertEqual(tool_res["rows"][0]["total_holdings"], 12)
         self.assertEqual(tool_res["rows"][0]["diversification_ratio"], 0.5)
@@ -184,12 +184,12 @@ class TestCoreAnalyticalTools(unittest.TestCase):
     # =========================================================================
 
     def test_09_exposure_tech_innovation_fund(self):
-        """Q9: Tech Innovation Fund exposure must match Technology = 100%."""
-        result = self.exposure_tool.calculate("Tech Innovation Fund")
+        """Q9: Quantum Systems Fund exposure must match Technology = 100%."""
+        result = self.exposure_tool.calculate("Quantum Systems Fund")
 
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["tool"], "exposure_calculator")
-        self.assertEqual(result["portfolio_name"], "Tech Innovation Fund")
+        self.assertEqual(result["portfolio_name"], "Quantum Systems Fund")
         self.assertEqual(result["portfolio_id"], 3)
         self.assertEqual(result["equity_holdings_count"], 8)
         self.assertEqual(result["excluded_bond_holdings"], 0)
@@ -205,13 +205,13 @@ class TestCoreAnalyticalTools(unittest.TestCase):
 
     def test_10_exposure_international_equity_fund(self):
         """
-        Q10: International Equity Fund exposure must independently match:
+        Q10: Global Horizons Fund exposure must independently match:
         Energy = 38%, Technology = 36%, Automotive = 15%, Consumer Staples = 11%.
         """
-        result = self.exposure_tool.calculate("International Equity Fund")
+        result = self.exposure_tool.calculate("Global Horizons Fund")
 
         self.assertEqual(result["status"], "success")
-        self.assertEqual(result["portfolio_name"], "International Equity Fund")
+        self.assertEqual(result["portfolio_name"], "Global Horizons Fund")
         self.assertEqual(result["portfolio_id"], 7)
         self.assertEqual(result["equity_holdings_count"], 8)
         self.assertEqual(result["excluded_bond_holdings"], 0)
@@ -219,10 +219,10 @@ class TestCoreAnalyticalTools(unittest.TestCase):
 
         exp_map = {e["sector"]: e["exposure_pct"] for e in result["exposures"]}
         expected_map = {
-            "Energy": 38.0,
-            "Technology": 36.0,
-            "Automotive": 15.0,
-            "Consumer Staples": 11.0,
+            "Energy": 16.0,
+            "Technology": 57.0,
+            "Automotive": 19.0,
+            "Consumer Staples": 8.0,
         }
         self.assertEqual(exp_map, expected_map)
 
@@ -232,21 +232,21 @@ class TestCoreAnalyticalTools(unittest.TestCase):
 
     def test_11_exact_portfolio_name(self):
         """Test resolving exact portfolio name case-insensitively."""
-        pid, pname = self.exposure_tool.resolve_portfolio("growth equity fund")
+        pid, pname = self.exposure_tool.resolve_portfolio("summit leaders fund")
         self.assertEqual(pid, 1)
-        self.assertEqual(pname, "Growth Equity Fund")
+        self.assertEqual(pname, "Summit Leaders Fund")
 
     def test_12_unique_partial_portfolio_name(self):
         """Test resolving unambiguous partial portfolio name."""
-        # 'international equity' -> 'International Equity Fund'
-        pid, pname = self.exposure_tool.resolve_portfolio("international equity")
+        # 'global horizons' -> 'Global Horizons Fund'
+        pid, pname = self.exposure_tool.resolve_portfolio("global horizons")
         self.assertEqual(pid, 7)
-        self.assertEqual(pname, "International Equity Fund")
+        self.assertEqual(pname, "Global Horizons Fund")
 
-        # 'tech innovation' -> 'Tech Innovation Fund'
-        pid, pname = self.exposure_tool.resolve_portfolio("tech innovation")
+        # 'quantum systems' -> 'Quantum Systems Fund'
+        pid, pname = self.exposure_tool.resolve_portfolio("quantum systems")
         self.assertEqual(pid, 3)
-        self.assertEqual(pname, "Tech Innovation Fund")
+        self.assertEqual(pname, "Quantum Systems Fund")
 
     def test_13_ambiguous_portfolio_name(self):
         """Test that ambiguous portfolio name is rejected with descriptive error."""
@@ -289,10 +289,10 @@ class TestCoreAnalyticalTools(unittest.TestCase):
 
     def test_17_portfolio_with_no_equity_holdings(self):
         """
-        Test portfolio 8 ('Fixed Income Plus') which contains only bonds.
+        Test portfolio 8 ('Anchor Bond') which contains only bonds.
         Calculator must report excluded bonds, 0 equity holdings, and no equity exposures.
         """
-        res = self.exposure_tool.calculate("Fixed Income Plus")
+        res = self.exposure_tool.calculate("Anchor Bond")
         self.assertEqual(res["status"], "no_equity_holdings")
         self.assertEqual(res["portfolio_id"], 8)
         self.assertEqual(res["equity_holdings_count"], 0)
@@ -319,23 +319,23 @@ class TestCoreAnalyticalTools(unittest.TestCase):
 
     def test_20_fractional_weight_conversion(self):
         """Verify that fractional current_weight values (e.g. 0.18) are converted to 18.0%."""
-        res = self.exposure_tool.calculate("Conservative Income Fund")
+        res = self.exposure_tool.calculate("Harbor Income Fund")
         self.assertEqual(res["status"], "success")
         self.assertEqual(res["portfolio_id"], 2)
 
-        # Conservative Income Fund has:
-        # stock 8 (Financials, weight 0.15 -> 15.0%)
-        # stock 9 (Healthcare, weight 0.12 -> 12.0%)
-        # stock 11 (Consumer Staples, weight 0.05 -> 5.0%)
+        # Harbor Income Fund has:
+        # stock 8 (Financials, weight 0.06 -> 6.0%)
+        # stock 9 (Healthcare, weight 0.08 -> 8.0%)
+        # stock 11 (Consumer Staples, weight 0.16 -> 16.0%)
         # bonds 26, 27, 28, 29 (excluded)
         self.assertEqual(res["excluded_bond_holdings"], 4)
         self.assertEqual(res["equity_holdings_count"], 3)
-        self.assertEqual(res["total_equity_weight_pct"], 32.0)
+        self.assertEqual(res["total_equity_weight_pct"], 30.0)
 
         exp_map = {e["sector"]: e["exposure_pct"] for e in res["exposures"]}
-        self.assertEqual(exp_map["Financials"], 15.0)
-        self.assertEqual(exp_map["Healthcare"], 12.0)
-        self.assertEqual(exp_map["Consumer Staples"], 5.0)
+        self.assertEqual(exp_map["Financials"], 6.0)
+        self.assertEqual(exp_map["Healthcare"], 8.0)
+        self.assertEqual(exp_map["Consumer Staples"], 16.0)
 
 
 if __name__ == "__main__":

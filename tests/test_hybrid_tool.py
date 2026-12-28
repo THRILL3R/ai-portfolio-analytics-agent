@@ -28,8 +28,8 @@ from portfolio_agent.hybrid_tool import HybridAnalysisTool, build_sql_question, 
 from portfolio_agent.sql_generator import GeminiSQLGenerator, RuleBasedSQLGenerator, UnsupportedQuestionError
 from portfolio_agent.tools import ExposureCalculator, SQLQueryTool
 
-HYBRID_Q = "Show the holdings and sector exposure breakdown for the International Equity Fund"
-INTL = {"Energy": 38.0, "Technology": 36.0, "Automotive": 15.0, "Consumer Staples": 11.0}
+HYBRID_Q = "Show the holdings and sector exposure breakdown for the Global Horizons Fund"
+INTL = {"Energy": 16.0, "Technology": 57.0, "Automotive": 19.0, "Consumer Staples": 8.0}
 STD_KEYS = {"status", "question", "selected_tool", "route_reason", "result", "error"}
 
 
@@ -74,7 +74,7 @@ class Base(unittest.TestCase):
 class TestRouting(Base):
     def test_sql_only_questions_are_unchanged(self):
         agent = self.agent()
-        for q in ("Show me the top 5 holdings by cost basis in the Growth Equity Fund", "How many portfolios do we have in total?",
+        for q in ("Show me the top 5 holdings by cost basis in the Summit Leaders Fund", "How many portfolios do we have in total?",
                   "Which securities are in the Technology sector?", "What are the names of all active portfolios?"):
             with self.subTest(q):
                 r = agent.answer_question(q)
@@ -83,9 +83,9 @@ class TestRouting(Base):
 
     def test_exposure_only_questions_are_unchanged(self):
         agent = self.agent()
-        for q, portfolio in (("What are the sector exposures for the Tech Innovation Fund?", "Tech Innovation Fund"),
-                             ("Calculate the sector exposure breakdown for international equity", "International Equity Fund"),
-                             ("What are the sector exposures of the International Equity Fund?", "International Equity Fund")):
+        for q, portfolio in (("What are the sector exposures for the Quantum Systems Fund?", "Quantum Systems Fund"),
+                             ("Calculate the sector exposure breakdown for global horizons", "Global Horizons Fund"),
+                             ("What are the sector exposures of the Global Horizons Fund?", "Global Horizons Fund")):
             with self.subTest(q):
                 r = agent.answer_question(q)
                 self.assertEqual((r["selected_tool"], r["status"], r["result"]["portfolio_name"]), ("exposure_calculator", "success", portfolio))
@@ -99,16 +99,16 @@ class TestRouting(Base):
                 self.assertFalse(is_hybrid_question(q["question"], exposure_signal=False))
 
     def test_hybrid_phrasings(self):
-        for q in (HYBRID_Q, "Show me the sector exposure and the holdings of Growth Equity Fund",
-                  "What are the holdings and sector exposures for international equity?",
-                  "List the securities, plus sector allocation, of the Balanced Portfolio",
-                  "Give me the top 5 holdings by cost basis and the sector exposure for Growth Equity Fund"):
+        for q in (HYBRID_Q, "Show me the sector exposure and the holdings of Summit Leaders Fund",
+                  "What are the holdings and sector exposures for global horizons?",
+                  "List the securities, plus sector allocation, of the Keystone Blend Portfolio",
+                  "Give me the top 5 holdings by cost basis and the sector exposure for Summit Leaders Fund"):
             with self.subTest(q):
                 self.assertTrue(is_hybrid_question(q, True))
                 self.assertFalse(is_hybrid_question(q, False))  # needs an exposure signal as well
 
     def test_a_data_word_alone_or_an_exposure_word_alone_is_not_hybrid(self):
-        for q in ("Show the holdings of the Growth Equity Fund", "Show the sector exposure for the Balanced Portfolio",
+        for q in ("Show the holdings of the Summit Leaders Fund", "Show the sector exposure for the Keystone Blend Portfolio",
                   "What is the sector exposure of the portfolio?", "Which portfolios hold the most stocks?"):
             self.assertFalse(is_hybrid_question(q, True), q)
 
@@ -120,15 +120,15 @@ class TestRouting(Base):
         self.assertEqual((res["tool"], res["complete"], res["status"]), ("hybrid_analysis", True, "success"))
         self.assertEqual(set(res["components"]), {"sql", "exposure"})
         self.assertEqual(res["component_status"], {"sql": "success", "exposure": "success"})
-        self.assertEqual(res["portfolio"], {"portfolio_id": 7, "portfolio_name": "International Equity Fund"})
+        self.assertEqual(res["portfolio"], {"portfolio_id": 7, "portfolio_name": "Global Horizons Fund"})
         self.assertIsNone(r["error"])
 
     def test_the_local_classifier_hint_also_reaches_the_hybrid_tool(self):
         from portfolio_agent.intent_classifier import Intent
 
         agent = self.agent()
-        self.assertFalse(agent._is_exposure_question("Please show the positions plus the equity exposure by sector for the International Equity Fund"))
-        q = "Please show the positions plus the equity exposure by sector for the International Equity Fund"  # no keyword rule matches
+        self.assertFalse(agent._is_exposure_question("Please show the positions plus the equity exposure by sector for the Global Horizons Fund"))
+        q = "Please show the positions plus the equity exposure by sector for the Global Horizons Fund"  # no keyword rule matches
         self.assertEqual(agent._route_analytical(q, hint=Intent.SECTOR_EXPOSURE)["selected_tool"], "hybrid_analysis")
         self.assertNotEqual(agent._route_analytical(q, hint=Intent.PORTFOLIO_ANALYTICS)["selected_tool"], "hybrid_analysis")
 
@@ -143,13 +143,13 @@ class TestRouting(Base):
 # ======================================================================================
 class TestComponents(Base):
     def test_loosely_named_portfolio_resolves_to_one_canonical_portfolio_for_both_parts(self):
-        r = self.agent().answer_question("Show the holdings and sector exposure breakdown for international equity")
+        r = self.agent().answer_question("Show the holdings and sector exposure breakdown for global horizons")
         res = r["result"]
-        self.assertEqual(res["portfolio"]["portfolio_name"], "International Equity Fund")
+        self.assertEqual(res["portfolio"]["portfolio_name"], "Global Horizons Fund")
         self.assertEqual(res["components"]["exposure"]["portfolio_id"], 7)
-        self.assertEqual(res["components"]["sql"]["query_parameters"], ["international equity fund"])
+        self.assertEqual(res["components"]["sql"]["query_parameters"], ["global horizons fund"])
         self.assertTrue(all(row["symbol"] for row in res["components"]["sql"]["rows"]))
-        self.assertIn("International Equity Fund", res["components"]["sql"]["question"])
+        self.assertIn("Global Horizons Fund", res["components"]["sql"]["question"])
 
     def test_unknown_or_ambiguous_portfolio_runs_neither_component(self):
         sql, calc = MagicMock(), MagicMock()
@@ -167,24 +167,24 @@ class TestComponents(Base):
     def test_sql_result_is_preserved_verbatim(self):
         r = self.agent().answer_question(HYBRID_Q)
         sql = r["result"]["components"]["sql"]
-        direct = SQLQueryTool(db=self.db, use_gemini=False).execute("Show the holdings in the International Equity Fund")
+        direct = SQLQueryTool(db=self.db, use_gemini=False).execute("Show the holdings in the Global Horizons Fund")
         for key in ("status", "tool", "generated_sql", "query_parameters", "row_count", "rows", "columns", "generation_method", "model_name", "fallback_used", "fallback_reason"):
             self.assertEqual(sql[key], direct[key], key)
         self.assertEqual(sql["row_count"], 8)
         self.assertIn("SELECT", sql["generated_sql"])
-        self.assertEqual(sql["query_parameters"], ["international equity fund"])  # bound, never interpolated
-        self.assertEqual(sql["question"], "Show the holdings in the International Equity Fund")
+        self.assertEqual(sql["query_parameters"], ["global horizons fund"])  # bound, never interpolated
+        self.assertEqual(sql["question"], "Show the holdings in the Global Horizons Fund")
 
     def test_exposure_is_the_deterministic_result_and_independently_verified(self):
         res = self.agent().answer_question(HYBRID_Q)["result"]["components"]["exposure"]
-        calculated = self.calc.calculate("International Equity Fund")
+        calculated = self.calc.calculate("Global Horizons Fund")
         self.assertEqual({k: v for k, v in res.items() if k != "verification"}, calculated)
         self.assertEqual({e["sector"]: e["exposure_pct"] for e in res["exposures"]}, INTL)
         self.assertEqual((res["total_equity_weight_pct"], res["excluded_bond_holdings"]), (100.0, 0))
         self.assertEqual(res["verification"]["status"], "verified")
 
     def test_bonds_excluded_and_no_renormalisation_in_a_hybrid_answer(self):
-        r = self.agent().answer_question("Show the holdings and sector exposure for the Balanced Portfolio")
+        r = self.agent().answer_question("Show the holdings and sector exposure for the Keystone Blend Portfolio")
         res = r["result"]["components"]
         self.assertEqual(r["status"], "success")
         self.assertGreater(res["exposure"]["excluded_bond_holdings"], 0)
@@ -200,16 +200,16 @@ class TestComponents(Base):
         self.assertEqual(spy.call_args.args[0]["portfolio_id"], 7)
 
     def test_sql_sub_question_never_contains_exposure_wording(self):
-        for q, portfolio in ((HYBRID_Q, "International Equity Fund"), ("Show me the sector exposure and the holdings of Growth Equity Fund", "Growth Equity Fund"),
-                             ("List the securities, plus sector allocation, of the Balanced Portfolio", "Balanced Portfolio"),
-                             ("Give me the top 5 holdings by cost basis and the sector exposure for Growth Equity Fund", "Growth Equity Fund")):
+        for q, portfolio in ((HYBRID_Q, "Global Horizons Fund"), ("Show me the sector exposure and the holdings of Summit Leaders Fund", "Summit Leaders Fund"),
+                             ("List the securities, plus sector allocation, of the Keystone Blend Portfolio", "Keystone Blend Portfolio"),
+                             ("Give me the top 5 holdings by cost basis and the sector exposure for Summit Leaders Fund", "Summit Leaders Fund")):
             sub = build_sql_question(q, portfolio, portfolio)
             with self.subTest(sub):
                 self.assertIsNone(__import__("re").search(r"exposure|allocation|distribution|\bmix\b", sub, __import__("re").I))
                 self.assertIn(portfolio, sub)
-        self.assertEqual(build_sql_question("Show the holdings and sector exposure for international equity", "international equity", "International Equity Fund"),
-                         "Show the holdings in the International Equity Fund")
-        self.assertIn("top 5 holdings by cost basis", build_sql_question("Give me the top 5 holdings by cost basis and the sector exposure for Growth Equity Fund", "Growth Equity Fund", "Growth Equity Fund"))
+        self.assertEqual(build_sql_question("Show the holdings and sector exposure for global horizons", "global horizons", "Global Horizons Fund"),
+                         "Show the holdings in the Global Horizons Fund")
+        self.assertIn("top 5 holdings by cost basis", build_sql_question("Give me the top 5 holdings by cost basis and the sector exposure for Summit Leaders Fund", "Summit Leaders Fund", "Summit Leaders Fund"))
 
 
 # ======================================================================================
@@ -241,7 +241,7 @@ class TestPartialAndFailedResults(Base):
 
     def test_exposure_fails_but_sql_succeeds_is_partial(self):
         calc = MagicMock(wraps=self.calc)
-        calc.calculate.return_value = {"status": "error", "tool": "exposure_calculator", "portfolio_id": 7, "portfolio_name": "International Equity Fund",
+        calc.calculate.return_value = {"status": "error", "tool": "exposure_calculator", "portfolio_id": 7, "portfolio_name": "Global Horizons Fund",
                                        "exposures": [], "total_equity_weight_pct": 0.0, "error": "Calculation failed: boom"}
         r = self.agent(exposure_tool=calc).answer_question(HYBRID_Q)
         res = r["result"]
@@ -254,7 +254,7 @@ class TestPartialAndFailedResults(Base):
 
     def test_failed_verification_withholds_the_exposure_and_makes_the_answer_partial(self):
         calc = MagicMock(wraps=self.calc)
-        bad = copy.deepcopy(self.calc.calculate("International Equity Fund"))
+        bad = copy.deepcopy(self.calc.calculate("Global Horizons Fund"))
         bad["exposures"][0]["exposure_pct"] += 7.0
         calc.calculate.return_value = bad
         r = self.agent(exposure_tool=calc).answer_question(HYBRID_Q)
@@ -300,7 +300,7 @@ class TestPartialAndFailedResults(Base):
         self.assertEqual(r["status"], "partial")
         self.assertIn("sql tool exploded", r["error"])
         calc = MagicMock()
-        calc.resolve_portfolio.return_value = (7, "International Equity Fund")
+        calc.resolve_portfolio.return_value = (7, "Global Horizons Fund")
         calc.calculate.side_effect = RuntimeError("calculator exploded")
         r = self.agent(exposure_tool=calc).answer_question(HYBRID_Q)
         self.assertEqual(r["status"], "partial")
@@ -334,9 +334,9 @@ class TestSafety(Base):
 
     def test_injection_text_in_the_question_cannot_alter_the_database(self):
         before = self.holdings_count()
-        for q in ("Show the holdings and sector exposure for International Equity Fund'; DROP TABLE holdings; --",
-                  "Show the holdings and sector exposure for the International Equity Fund; DELETE FROM holdings",
-                  "Show the holdings and sector exposure for \"International Equity Fund\" UNION SELECT * FROM sqlite_master"):
+        for q in ("Show the holdings and sector exposure for Global Horizons Fund'; DROP TABLE holdings; --",
+                  "Show the holdings and sector exposure for the Global Horizons Fund; DELETE FROM holdings",
+                  "Show the holdings and sector exposure for \"Global Horizons Fund\" UNION SELECT * FROM sqlite_master"):
             with self.subTest(q):
                 r = self.agent().answer_question(q)
                 self.assertIn(r["selected_tool"], ("hybrid_analysis", "sql_query", "exposure_calculator"))
@@ -354,14 +354,14 @@ class TestSafety(Base):
         self.assertEqual(self.holdings_count(), before)
 
     def test_gemini_is_asked_only_for_the_data_part_and_never_for_exposure(self):
-        tool, client = self.gemini_tool("SELECT s.symbol FROM holdings h JOIN securities s ON h.security_id = s.security_id JOIN portfolios p ON h.portfolio_id = p.portfolio_id WHERE p.portfolio_name = ?", ["International Equity Fund"])
+        tool, client = self.gemini_tool("SELECT s.symbol FROM holdings h JOIN securities s ON h.security_id = s.security_id JOIN portfolios p ON h.portfolio_id = p.portfolio_id WHERE p.portfolio_name = ?", ["Global Horizons Fund"])
         with patch.object(GeminiSQLGenerator, "is_configured", True):
             r = self.agent(sql_tool=tool).answer_question(HYBRID_Q)
         self.assertEqual(client.models.generate_content.call_count, 1)
         prompt = client.models.generate_content.call_args.kwargs["contents"].lower()
         for word in ("exposure", "allocation", "renormal"):
             self.assertNotIn(word, prompt)
-        self.assertIn("international equity fund", prompt)
+        self.assertIn("global horizons fund", prompt)
         res = r["result"]["components"]
         self.assertEqual(res["sql"]["generation_method"], "gemini")
         # the exposure numbers come from the calculator, whatever Gemini wrote
@@ -371,7 +371,7 @@ class TestSafety(Base):
     def test_exposure_only_questions_never_call_gemini(self):
         tool, client = self.gemini_tool("SELECT 1")
         with patch.object(GeminiSQLGenerator, "is_configured", True):
-            r = self.agent(sql_tool=tool).answer_question("What are the sector exposures for the Tech Innovation Fund?")
+            r = self.agent(sql_tool=tool).answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual(r["selected_tool"], "exposure_calculator")
         client.models.generate_content.assert_not_called()
 
@@ -395,7 +395,7 @@ class TestContractsAndInterfaces(Base):
     def test_simple_response_contracts_are_untouched(self):
         agent = self.agent()
         sql = agent.answer_question("How many portfolios do we have in total?")
-        exposure = agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        exposure = agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual(set(sql), STD_KEYS)
         self.assertEqual(set(exposure), STD_KEYS)
         self.assertEqual(sql["result"]["tool"], "sql_query")
@@ -429,7 +429,7 @@ class TestContractsAndInterfaces(Base):
 
     def test_pretty_cli_shows_both_parts_and_flags_partial_results(self):
         full = cli._format_pretty(self.agent().answer_question(HYBRID_Q))
-        for needle in ("Tool   : hybrid_analysis", "Complete : yes", "[SQL] status: success", "[Exposure] status: success | verification: VERIFIED", "Energy", "CVX"):
+        for needle in ("Tool   : hybrid_analysis", "Complete : yes", "[SQL] status: success", "[Exposure] status: success | verification: VERIFIED", "Energy", "SOLC"):
             self.assertIn(needle, full)
         failing = MagicMock()
         failing.use_gemini = False
@@ -447,26 +447,26 @@ class TestContractsAndInterfaces(Base):
 
     def test_holdings_rule_of_the_rule_based_generator_is_narrow(self):
         gen = RuleBasedSQLGenerator()
-        sql, params = gen.generate("Show the holdings in the International Equity Fund")
+        sql, params = gen.generate("Show the holdings in the Global Horizons Fund")
         self.assertIn("WHERE LOWER(p.portfolio_name) = LOWER(?)", sql)
-        self.assertEqual(params, ("international equity fund",))
+        self.assertEqual(params, ("global horizons fund",))
         self.assertEqual(self.db.execute_read_only(sql, params)["row_count"], 8)
         # still unsupported, exactly as before: ranking, aggregates, exposure wording
-        for q in ("Show the top holdings in the Growth Equity Fund", "What is the total value of holdings in the Balanced Portfolio", "What are the holdings by sector in the Balanced Portfolio"):
+        for q in ("Show the top holdings in the Summit Leaders Fund", "What is the total value of holdings in the Keystone Blend Portfolio", "What are the holdings by sector in the Keystone Blend Portfolio"):
             with self.subTest(q), self.assertRaises(UnsupportedQuestionError):
                 gen.generate(q)
         # and it never takes over a ground-truth pattern
-        self.assertIn("cost_basis", gen.generate("Show me the top 5 holdings by cost basis in the Growth Equity Fund")[0])
-        self.assertIn("ORDER BY h.cost_basis DESC", gen.generate("Show me the top 5 holdings by cost basis in the Growth Equity Fund")[0])
+        self.assertIn("cost_basis", gen.generate("Show me the top 5 holdings by cost basis in the Summit Leaders Fund")[0])
+        self.assertIn("ORDER BY h.cost_basis DESC", gen.generate("Show me the top 5 holdings by cost basis in the Summit Leaders Fund")[0])
 
     def test_portfolio_name_extraction_prefers_the_longer_keyword(self):
         agent = self.agent()
-        self.assertEqual(agent._extract_portfolio_name("What are the sector exposures of the International Equity Fund?"), "International Equity Fund")
-        self.assertEqual(agent._extract_portfolio_name("What are the sector exposures for the Tech Innovation Fund?"), "Tech Innovation Fund")
+        self.assertEqual(agent._extract_portfolio_name("What are the sector exposures of the Global Horizons Fund?"), "Global Horizons Fund")
+        self.assertEqual(agent._extract_portfolio_name("What are the sector exposures for the Quantum Systems Fund?"), "Quantum Systems Fund")
 
     def test_hybrid_tool_can_be_used_directly(self):
         tool = HybridAnalysisTool(SQLQueryTool(db=self.db, use_gemini=False), self.calc, FinancialVerifier(self.db))
-        res = tool.execute(HYBRID_Q, "International Equity Fund")
+        res = tool.execute(HYBRID_Q, "Global Horizons Fund")
         self.assertEqual((res["status"], res["portfolio"]["portfolio_id"]), ("success", 7))
         self.assertEqual(res["error"], None)
 

@@ -37,7 +37,7 @@ from portfolio_agent.sql_generator import GeminiSQLGenerator
 from portfolio_agent.tools import ExposureCalculator, SQLQueryTool
 
 SCHEMA = (PROJECT_ROOT / "database_schema.sql").read_text(encoding="utf-8")
-INTL = {"Energy": 0.38, "Technology": 0.36, "Automotive": 0.15, "Consumer Staples": 0.11}
+INTL = {"Energy": 0.16, "Technology": 0.57, "Automotive": 0.19, "Consumer Staples": 0.08}
 
 
 def make_db(sectors, securities, holdings, aum=1_000_000.0, portfolios=((1, "Test Fund"),)):
@@ -87,30 +87,30 @@ class RealDbCase(unittest.TestCase):
 # ======================================================================================
 class TestScenarioCalculations(RealDbCase):
     def test_the_specification_example_technology_36_percent_times_minus_25(self):
-        r = self.tool.run("International Equity Fund", "technology_sell_off")
+        r = self.tool.run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual(r["status"], "success")
-        self.assertEqual(self.contributions(r), {"Energy": 0.0, "Technology": -9.0, "Automotive": 0.0, "Consumer Staples": 0.0})
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -9.0)
+        self.assertEqual(self.contributions(r), {"Energy": 0.0, "Technology": -14.25, "Automotive": 0.0, "Consumer Staples": 0.0})
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -14.25)
         self.assertEqual(r["verification"]["status"], VERIFIED)
 
     def test_broad_market_downturn_is_minus_10_on_every_mapped_sector(self):
-        r = self.tool.run("International Equity Fund", "broad_market_downturn")
+        r = self.tool.run("Global Horizons Fund", "broad_market_downturn")
         self.assertEqual({i["shock_pct"] for i in r["sector_impacts"]}, {-10.0})
-        self.assertEqual(self.contributions(r), {"Energy": -3.8, "Technology": -3.6, "Automotive": -1.5, "Consumer Staples": -1.1})
+        self.assertEqual(self.contributions(r), {"Energy": -1.6, "Technology": -5.7, "Automotive": -1.9, "Consumer Staples": -0.8})
         self.assertEqual(r["estimated_portfolio_impact_pct"], -10.0)
 
     def test_severe_market_stress_is_minus_20_and_is_not_rescaled_for_partly_invested_portfolios(self):
-        full = self.tool.run("International Equity Fund", "severe_market_stress")
+        full = self.tool.run("Global Horizons Fund", "severe_market_stress")
         self.assertEqual(full["estimated_portfolio_impact_pct"], -20.0)
-        balanced = self.tool.run("Balanced Portfolio", "severe_market_stress")
-        self.assertEqual(balanced["coverage"]["equity_exposure_pct"], 36.0)
-        self.assertEqual(balanced["estimated_portfolio_impact_pct"], -7.2)   # 0.36 x -20, NOT -20
+        balanced = self.tool.run("Keystone Blend Portfolio", "severe_market_stress")
+        self.assertEqual(balanced["coverage"]["equity_exposure_pct"], 44.0)
+        self.assertEqual(balanced["estimated_portfolio_impact_pct"], -8.8)   # 0.44 x -20, NOT -20
         self.assertEqual(balanced["verification"]["status"], VERIFIED)
 
     def test_energy_shock(self):
-        r = self.tool.run("International Equity Fund", "energy_shock")
-        self.assertEqual(self.contributions(r)["Energy"], -7.6)
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -7.6)
+        r = self.tool.run("Global Horizons Fund", "energy_shock")
+        self.assertEqual(self.contributions(r)["Energy"], -3.2)
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -3.2)
 
     def test_predefined_scenarios_match_the_specification(self):
         self.assertEqual({k: (v["market_shock_pct"], v["sector_shocks"]) for k, v in SCENARIOS.items()},
@@ -120,15 +120,15 @@ class TestScenarioCalculations(RealDbCase):
         self.assertEqual(sv.INDEPENDENT_SCENARIOS, {k: (v["market_shock_pct"], v["sector_shocks"]) for k, v in SCENARIOS.items()})  # the two tables agree
 
     def test_positive_shock(self):
-        r = self.tool.run("International Equity Fund", market_shock_pct=None, sector_shocks={"Energy": 10})
-        self.assertEqual((r["estimated_portfolio_impact_pct"], self.contributions(r)["Energy"]), (3.8, 3.8))
-        self.assertEqual(r["estimated_value_impact"]["amount"], 1_064_000.0)
-        up = self.tool.run("International Equity Fund", market_shock_pct=5)
+        r = self.tool.run("Global Horizons Fund", market_shock_pct=None, sector_shocks={"Energy": 10})
+        self.assertEqual((r["estimated_portfolio_impact_pct"], self.contributions(r)["Energy"]), (1.6, 1.6))
+        self.assertEqual(r["estimated_value_impact"]["amount"], 528_000.0)
+        up = self.tool.run("Global Horizons Fund", market_shock_pct=5)
         self.assertEqual(up["estimated_portfolio_impact_pct"], 5.0)
         self.assertEqual(up["verification"]["status"], VERIFIED)
 
     def test_zero_shock_changes_nothing(self):
-        r = self.tool.run("International Equity Fund", market_shock_pct=0)
+        r = self.tool.run("Global Horizons Fund", market_shock_pct=0)
         self.assertEqual(r["estimated_portfolio_impact_pct"], 0.0)
         self.assertEqual({i["contribution_pp"] for i in r["sector_impacts"]}, {0.0})
         self.assertFalse(any(i["shocked"] for i in r["sector_impacts"]))
@@ -137,36 +137,36 @@ class TestScenarioCalculations(RealDbCase):
         self.assertEqual(r["verification"]["status"], VERIFIED)
 
     def test_multiple_sector_shocks_and_a_market_shock_with_overrides(self):
-        r = self.tool.run("International Equity Fund", sector_shocks={"Technology": -25, "Energy": -20, "Automotive": 5})
-        self.assertEqual(self.contributions(r), {"Energy": -7.6, "Technology": -9.0, "Automotive": 0.75, "Consumer Staples": 0.0})
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -15.85)
-        mixed = self.tool.run("International Equity Fund", market_shock_pct=-5, sector_shocks={"Technology": -25})
+        r = self.tool.run("Global Horizons Fund", sector_shocks={"Technology": -25, "Energy": -20, "Automotive": 5})
+        self.assertEqual(self.contributions(r), {"Energy": -3.2, "Technology": -14.25, "Automotive": 0.95, "Consumer Staples": 0.0})
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -16.5)
+        mixed = self.tool.run("Global Horizons Fund", market_shock_pct=-5, sector_shocks={"Technology": -25})
         self.assertEqual({i["sector"]: i["shock_pct"] for i in mixed["sector_impacts"]}, {"Energy": -5.0, "Technology": -25.0, "Automotive": -5.0, "Consumer Staples": -5.0})
-        self.assertAlmostEqual(mixed["estimated_portfolio_impact_pct"], -9.0 + (-5 * 0.64), places=9)
+        self.assertAlmostEqual(mixed["estimated_portfolio_impact_pct"], -14.25 + (-5 * 0.43), places=9)
         self.assertEqual(mixed["verification"]["status"], VERIFIED)
 
     def test_unshocked_sectors_contribute_exactly_zero_and_unheld_shocks_are_reported(self):
-        r = self.tool.run("International Equity Fund", sector_shocks={"Technology": -25, "Utilities": -50})
+        r = self.tool.run("Global Horizons Fund", sector_shocks={"Technology": -25, "Utilities": -50})
         self.assertEqual(r["unheld_sector_shocks"], [{"sector": "Utilities", "shock_pct": -50.0}])
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -9.0)
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -14.25)
         self.assertEqual(r["verification"]["status"], VERIFIED)
 
     def test_bonds_are_excluded_and_reported(self):
-        r = self.tool.run("Balanced Portfolio", market_shock_pct=-50)
+        r = self.tool.run("Keystone Blend Portfolio", market_shock_pct=-50)
         c = r["coverage"]
-        self.assertEqual((c["excluded_bond_holdings"], c["excluded_bond_weight_pct"]), (4, 64.0))
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -18.0)       # only the 36% equity is shocked
+        self.assertEqual((c["excluded_bond_holdings"], c["excluded_bond_weight_pct"]), (4, 56.0))
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -22.0)       # only the 44% equity is shocked
         self.assertEqual(c["recorded_weight_accounted_pct"], 100.0)
         self.assertNotIn("Fixed Income", {i["sector"] for i in r["sector_impacts"]})
 
     def test_no_renormalisation_ever(self):
-        r = self.tool.run("Balanced Portfolio", market_shock_pct=-10)
+        r = self.tool.run("Keystone Blend Portfolio", market_shock_pct=-10)
         self.assertFalse(r["coverage"]["renormalised"])
-        self.assertEqual(r["estimated_portfolio_impact_pct"], -3.6)
-        self.assertEqual(sum(i["exposure_pct"] for i in r["sector_impacts"]), 36.0)
+        self.assertEqual(r["estimated_portfolio_impact_pct"], -4.4)
+        self.assertEqual(sum(i["exposure_pct"] for i in r["sector_impacts"]), 44.0)
 
     def test_bond_only_portfolio_has_nothing_to_shock(self):
-        r = self.tool.run("Fixed Income Plus", "broad_market_downturn")
+        r = self.tool.run("Anchor Bond", "broad_market_downturn")
         self.assertEqual((r["status"], r["sector_impacts"], r["estimated_portfolio_impact_pct"]), ("no_equity_holdings", [], 0.0))
         self.assertEqual(r["verification"]["status"], VERIFIED)
         self.assertGreater(r["coverage"]["excluded_bond_holdings"], 0)
@@ -179,16 +179,16 @@ class TestScenarioCalculations(RealDbCase):
                     self.assertEqual(r["verification"]["status"], VERIFIED, r["verification"]["mismatches"])
 
     def test_value_impact_uses_recorded_aum_and_is_labelled(self):
-        r = self.tool.run("International Equity Fund", "severe_market_stress")
-        self.assertEqual(r["estimated_value_impact"], {"amount": -5_600_000.0, "currency": "USD", "aum": 28_000_000.0, "basis": "total_aum x estimated_portfolio_impact_pct / 100"})
+        r = self.tool.run("Global Horizons Fund", "severe_market_stress")
+        self.assertEqual(r["estimated_value_impact"], {"amount": -6_600_000.0, "currency": "USD", "aum": 33_000_000.0, "basis": "total_aum x estimated_portfolio_impact_pct / 100"})
         self.assertIn("percentage points", r["impact_basis"])
 
     def test_result_contract_and_language(self):
-        r = self.tool.run("International Equity Fund", "technology_sell_off")
+        r = self.tool.run("Global Horizons Fund", "technology_sell_off")
         for key in ("tool", "status", "portfolio_id", "portfolio_name", "scenario", "starting_exposure", "sector_impacts", "unheld_sector_shocks",
                     "estimated_portfolio_impact_pct", "estimated_value_impact", "coverage", "assumptions", "disclaimer", "verification", "error"):
             self.assertIn(key, r)
-        self.assertEqual((r["tool"], r["portfolio_id"], r["portfolio_name"]), ("scenario_analysis", 7, "International Equity Fund"))
+        self.assertEqual((r["tool"], r["portfolio_id"], r["portfolio_name"]), ("scenario_analysis", 7, "Global Horizons Fund"))
         self.assertTrue(r["scenario"]["is_hypothetical"])
         self.assertFalse(r["scenario"]["is_forecast"])
         text = json.dumps(r).lower()
@@ -287,13 +287,13 @@ class TestValidation(RealDbCase):
             with self.subTest(repr(value)):
                 if value is None:
                     continue  # None means "not given": covered below
-                r = self.tool.run("International Equity Fund", market_shock_pct=value)
+                r = self.tool.run("Global Horizons Fund", market_shock_pct=value)
                 self.assertEqual((r["status"], r["error_type"]), ("error", "invalid_scenario"), repr(value))
                 self.assertEqual(r["sector_impacts"], [])
         for value in (float("nan"), float("inf"), "5", True):
-            r = self.tool.run("International Equity Fund", sector_shocks={"Technology": value})
+            r = self.tool.run("Global Horizons Fund", sector_shocks={"Technology": value})
             self.assertEqual(r["error_type"], "invalid_scenario")
-        self.assertEqual(self.tool.run("International Equity Fund", sector_shocks=["Technology"])["error_type"], "invalid_scenario")
+        self.assertEqual(self.tool.run("Global Horizons Fund", sector_shocks=["Technology"])["error_type"], "invalid_scenario")
 
     def test_shock_boundaries(self):
         self.assertEqual((SHOCK_MIN, SHOCK_MAX), (Decimal(-100), Decimal(100)))
@@ -302,25 +302,25 @@ class TestValidation(RealDbCase):
         for bad_value in (-100.000001, 100.000001, -101, 1e9, -1e9):
             with self.subTest(bad_value), self.assertRaises(ScenarioError):
                 validate_shock(bad_value)
-        r = self.tool.run("International Equity Fund", market_shock_pct=-100)
+        r = self.tool.run("Global Horizons Fund", market_shock_pct=-100)
         self.assertEqual(r["estimated_portfolio_impact_pct"], -100.0)
         self.assertEqual(r["verification"]["status"], VERIFIED)
-        self.assertEqual(r["estimated_value_impact"]["amount"], -28_000_000.0)       # a total wipe-out of the equity, never worse
-        up = self.tool.run("International Equity Fund", market_shock_pct=100)
+        self.assertEqual(r["estimated_value_impact"]["amount"], -33_000_000.0)       # a total wipe-out of the equity, never worse
+        up = self.tool.run("Global Horizons Fund", market_shock_pct=100)
         self.assertEqual(up["estimated_portfolio_impact_pct"], 100.0)
-        tech = self.tool.run("International Equity Fund", sector_shocks={"Technology": -100})
-        self.assertEqual(tech["estimated_portfolio_impact_pct"], -36.0)
+        tech = self.tool.run("Global Horizons Fund", sector_shocks={"Technology": -100})
+        self.assertEqual(tech["estimated_portfolio_impact_pct"], -57.0)
         for value in (-100.01, 100.01):
-            self.assertEqual(self.tool.run("International Equity Fund", market_shock_pct=value)["error_type"], "invalid_scenario")
-            self.assertEqual(self.tool.run("International Equity Fund", sector_shocks={"Technology": value})["error_type"], "invalid_scenario")
+            self.assertEqual(self.tool.run("Global Horizons Fund", market_shock_pct=value)["error_type"], "invalid_scenario")
+            self.assertEqual(self.tool.run("Global Horizons Fund", sector_shocks={"Technology": value})["error_type"], "invalid_scenario")
 
     def test_sector_and_scenario_names(self):
-        ok = self.tool.run("International Equity Fund", sector_shocks={"technology": -10})
+        ok = self.tool.run("Global Horizons Fund", sector_shocks={"technology": -10})
         self.assertEqual(ok["scenario"]["sector_shocks"], {"Technology": -10.0})        # case-insensitive, canonical name kept
         for kwargs in ({"sector_shocks": {"Crypto": -10}}, {"sector_shocks": {"Technology": -10, "TECHNOLOGY": -20}}, {"scenario_id": "unknown"},
                        {"scenario_id": "energy_shock", "market_shock_pct": -5}, {}, {"sector_shocks": {}}, {"sector_shocks": {5: -1}}):
             with self.subTest(kwargs):
-                r = self.tool.run("International Equity Fund", **kwargs)
+                r = self.tool.run("Global Horizons Fund", **kwargs)
                 self.assertEqual((r["status"], r["error_type"]), ("error", "invalid_scenario"))
 
     def test_resolve_scenario_normalises_custom_definitions(self):
@@ -334,9 +334,9 @@ class TestValidation(RealDbCase):
 # ======================================================================================
 class TestIndependentVerification(RealDbCase):
     def setUp(self):
-        self.good = copy.deepcopy(self.tool.run("International Equity Fund", sector_shocks={"Technology": -25, "Energy": -20}))
+        self.good = copy.deepcopy(self.tool.run("Global Horizons Fund", sector_shocks={"Technology": -25, "Energy": -20}))
         self.good.pop("verification")
-        self.balanced = copy.deepcopy(self.tool.run("Balanced Portfolio", "technology_sell_off"))
+        self.balanced = copy.deepcopy(self.tool.run("Keystone Blend Portfolio", "technology_sell_off"))
         self.balanced.pop("verification")
 
     def fails_with(self, result, *codes):
@@ -415,7 +415,7 @@ class TestIndependentVerification(RealDbCase):
         self.fails_with(r, "value_impact_mismatch")
         r = self.mutated(); r["estimated_value_impact"] = None
         self.fails_with(r, "value_impact_mismatch")
-        self.fails_with({**self.mutated(), "portfolio_name": "Growth Equity Fund"}, "portfolio_name_mismatch")
+        self.fails_with({**self.mutated(), "portfolio_name": "Summit Leaders Fund"}, "portfolio_name_mismatch")
         self.fails_with({**self.mutated(), "status": "no_equity_holdings"}, "status_mismatch")
         v = self.verifier.verify({**self.mutated(), "portfolio_id": 9999})
         self.assertEqual((v.status, v.mismatches[0].code), (FAILED, "portfolio_not_found"))
@@ -445,7 +445,7 @@ class TestIndependentVerification(RealDbCase):
                 r["estimated_portfolio_impact_pct"] = round(r["estimated_portfolio_impact_pct"] * 100, 6)
                 return r
 
-        out = BuggyTool(self.db, self.calc, ScenarioVerifier(self.db)).run("International Equity Fund", "technology_sell_off")
+        out = BuggyTool(self.db, self.calc, ScenarioVerifier(self.db)).run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual(out["status"], "error")
         self.assertEqual(out["verification"]["status"], FAILED)
         self.assertEqual(out["sector_impacts"], [])
@@ -491,7 +491,7 @@ class TestSafetyAndWithholding(RealDbCase):
         return patch.object(self.db, "execute_read_only", side_effect=flaky)
 
     def test_failed_verification_withholds_the_figures(self):
-        good = self.tool.run("International Equity Fund", "technology_sell_off")
+        good = self.tool.run("Global Horizons Fund", "technology_sell_off")
         bad = copy.deepcopy(good); bad.pop("verification"); bad["sector_impacts"][1]["contribution_pp"] = -1.0
         out = apply_scenario_verification(bad, self.verifier.verify(bad))
         self.assertEqual((out["status"], out["sector_impacts"], out["starting_exposure"], out["estimated_portfolio_impact_pct"], out["estimated_value_impact"], out["coverage"]),
@@ -503,7 +503,7 @@ class TestSafetyAndWithholding(RealDbCase):
 
     def test_unverified_when_the_database_fails_during_verification(self):
         with self.verifier_only_fault():
-            r = self.tool.run("International Equity Fund", "technology_sell_off")
+            r = self.tool.run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual((r["status"], r["sector_impacts"], r["estimated_portfolio_impact_pct"]), ("error", [], None))
         self.assertEqual(r["verification"]["status"], UNVERIFIED)
         self.assertEqual(r["verification"]["mismatches"], [])
@@ -512,14 +512,14 @@ class TestSafetyAndWithholding(RealDbCase):
         self.assertEqual(len(r["verification"]["rejected_result"]["sector_impacts"]), 4)
 
     def test_no_verifier_means_withheld_not_unchecked(self):
-        r = ScenarioTool(self.db, self.calc, None).run("International Equity Fund", "technology_sell_off")
+        r = ScenarioTool(self.db, self.calc, None).run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual((r["status"], r["sector_impacts"]), ("error", []))
         self.assertEqual(r["verification"]["status"], UNVERIFIED)
         self.assertIn("disabled or unavailable", r["error"])
         self.assertEqual(unavailable_scenario_verification({"status": "error"}).status, NOT_APPLICABLE)
 
     def test_verified_results_carry_a_digest_of_exactly_the_verified_figures(self):
-        r = self.tool.run("International Equity Fund", "technology_sell_off")
+        r = self.tool.run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual(r["verification"]["figures_digest"], scenario_digest(r))
         changed = copy.deepcopy(r); changed["sector_impacts"][0]["contribution_pp"] = 0.5
         self.assertNotEqual(scenario_digest(changed), r["verification"]["figures_digest"])
@@ -527,12 +527,12 @@ class TestSafetyAndWithholding(RealDbCase):
     def test_sqlglot_and_read_only_protections_still_apply(self):
         before = self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"]
         with patch.object(sql_ast, "sqlglot", None):
-            r = self.tool.run("International Equity Fund", "technology_sell_off")
+            r = self.tool.run("Global Horizons Fund", "technology_sell_off")
         self.assertEqual((r["status"], r["error_type"], r["sector_impacts"]), ("error", "database_error", []))   # fail closed: nothing ran
         issued = []
         real = self.db.execute_read_only
         with patch.object(self.db, "execute_read_only", side_effect=lambda s, p=None: (issued.append(s), real(s, p))[1]):
-            self.tool.run("International Equity Fund", "technology_sell_off")
+            self.tool.run("Global Horizons Fund", "technology_sell_off")
         self.assertTrue(issued)
         self.assertTrue(all(s.lstrip().upper().startswith("SELECT") for s in issued))
         self.assertEqual(self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"], before)
@@ -542,10 +542,10 @@ class TestSafetyAndWithholding(RealDbCase):
 
     def test_injection_text_in_names_cannot_reach_sql(self):
         before = self.db.execute_read_only("SELECT COUNT(*) AS n FROM portfolios")["rows"][0]["n"]
-        for name in ("International Equity Fund'; DROP TABLE portfolios; --", "x' OR '1'='1"):
+        for name in ("Global Horizons Fund'; DROP TABLE portfolios; --", "x' OR '1'='1"):
             r = self.tool.run(name, "broad_market_downturn")
             self.assertEqual(r["status"], "error")
-        r = self.tool.run("International Equity Fund", sector_shocks={"Technology'; DROP TABLE holdings; --": -5})
+        r = self.tool.run("Global Horizons Fund", sector_shocks={"Technology'; DROP TABLE holdings; --": -5})
         self.assertEqual(r["error_type"], "invalid_scenario")
         self.assertEqual(self.db.execute_read_only("SELECT COUNT(*) AS n FROM portfolios")["rows"][0]["n"], before)
 
@@ -560,15 +560,15 @@ class TestAgentRouting(RealDbCase):
 
     def test_the_specification_questions_route_to_the_scenario_tool(self):
         agent = self.agent()
-        r = agent.answer_question("Stress test the International Equity Fund under a 20% market decline.")
+        r = agent.answer_question("Stress test the Global Horizons Fund under a 20% market decline.")
         self.assertEqual((r["selected_tool"], r["status"]), ("scenario_analysis", "success"))
         self.assertEqual(r["result"]["scenario"]["market_shock_pct"], -20.0)
         self.assertEqual(r["result"]["estimated_portfolio_impact_pct"], -20.0)
         self.assertEqual(r["result"]["verification"]["status"], VERIFIED)
         self.assertEqual(r["error"], None)
-        r = agent.answer_question("Run a severe market stress scenario for the Growth Equity Fund.")
-        self.assertEqual((r["selected_tool"], r["result"]["scenario"]["id"], r["result"]["portfolio_name"]), ("scenario_analysis", "severe_market_stress", "Growth Equity Fund"))
-        r = agent.answer_question("What happens to the Tech Innovation Fund if Technology falls 25%?")
+        r = agent.answer_question("Run a severe market stress scenario for the Summit Leaders Fund.")
+        self.assertEqual((r["selected_tool"], r["result"]["scenario"]["id"], r["result"]["portfolio_name"]), ("scenario_analysis", "severe_market_stress", "Summit Leaders Fund"))
+        r = agent.answer_question("What happens to the Quantum Systems Fund if Technology falls 25%?")
         self.assertEqual((r["selected_tool"], r["result"]["estimated_portfolio_impact_pct"]), ("scenario_analysis", -25.0))
         self.assertEqual(r["result"]["scenario"]["sector_shocks"], {"Technology": -25.0})
 
@@ -578,16 +578,16 @@ class TestAgentRouting(RealDbCase):
         self.assertIn("name the portfolio", r["error"])
 
     def test_a_scenario_without_a_shock_asks_for_one(self):
-        r = self.agent().answer_question("Stress test the International Equity Fund")
+        r = self.agent().answer_question("Stress test the Global Horizons Fund")
         self.assertEqual(r["status"], "error")
         self.assertIn("state the scenario", r["error"])
 
     def test_wording_variants_and_signs(self):
         agent = self.agent()
         cases = [
-            ("What if energy rises 15% for the International Equity Fund?", {"Energy": 15.0}, None),
-            ("What happens to the Balanced Portfolio if the market falls 12.5%?", {}, -12.5),
-            ("Simulate a 30% drop in Technology for the Tech Innovation Fund", {"Technology": -30.0}, None),
+            ("What if energy rises 15% for the Global Horizons Fund?", {"Energy": 15.0}, None),
+            ("What happens to the Keystone Blend Portfolio if the market falls 12.5%?", {}, -12.5),
+            ("Simulate a 30% drop in Technology for the Quantum Systems Fund", {"Technology": -30.0}, None),
         ]
         for q, sectors, market in cases:
             with self.subTest(q):
@@ -598,21 +598,21 @@ class TestAgentRouting(RealDbCase):
                     self.assertEqual(r["result"]["scenario"]["market_shock_pct"], market)
 
     def test_invalid_shocks_in_a_question_are_rejected_not_clamped(self):
-        r = self.agent().answer_question("Stress test the International Equity Fund under a 250% market decline")
+        r = self.agent().answer_question("Stress test the Global Horizons Fund under a 250% market decline")
         self.assertEqual((r["status"], r["result"]["error_type"]), ("error", "invalid_scenario"))
         self.assertIn("between -100%", r["error"])
 
     def test_descriptive_and_historical_questions_are_not_routed_to_scenarios(self):
-        for q in ("What was the maximum drawdown of the Growth Equity Fund last year?", "Show the performance of the Balanced Portfolio",
-                  "What is the volatility of the Growth Equity Fund?", "What was the market downturn return in 2023?", "How did Technology perform historically?",
-                  "Show me the top 5 holdings by cost basis in the Growth Equity Fund", "How many portfolios do we have in total?", "Which securities are in the Technology sector?",
-                  "What are the sector exposures for the Tech Innovation Fund?", "Show the holdings and sector exposure breakdown for the International Equity Fund"):
+        for q in ("What was the maximum drawdown of the Summit Leaders Fund last year?", "Show the performance of the Keystone Blend Portfolio",
+                  "What is the volatility of the Summit Leaders Fund?", "What was the market downturn return in 2023?", "How did Technology perform historically?",
+                  "Show me the top 5 holdings by cost basis in the Summit Leaders Fund", "How many portfolios do we have in total?", "Which securities are in the Technology sector?",
+                  "What are the sector exposures for the Quantum Systems Fund?", "Show the holdings and sector exposure breakdown for the Global Horizons Fund"):
             with self.subTest(q):
                 self.assertFalse(is_scenario_question(q), q)
         agent = self.agent()
         self.assertEqual(agent.answer_question("How many portfolios do we have in total?")["selected_tool"], "sql_query")
-        self.assertEqual(agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")["selected_tool"], "exposure_calculator")
-        self.assertEqual(agent.answer_question("Show the holdings and sector exposure breakdown for the International Equity Fund")["selected_tool"], "hybrid_analysis")
+        self.assertEqual(agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")["selected_tool"], "exposure_calculator")
+        self.assertEqual(agent.answer_question("Show the holdings and sector exposure breakdown for the Global Horizons Fund")["selected_tool"], "hybrid_analysis")
 
     def test_official_questions_are_never_scenario_questions(self):
         for q in json.loads((PROJECT_ROOT / "ground_truth_dataset.json").read_text(encoding="utf-8"))["questions"]:
@@ -631,31 +631,31 @@ class TestAgentRouting(RealDbCase):
         client = MagicMock()
         tool = SQLQueryTool(db=self.db, gemini_generator=GeminiSQLGenerator(api_key="unit-test-placeholder", client=client, db=self.db), use_gemini=True)
         with patch.object(GeminiSQLGenerator, "is_configured", True):
-            r = self.agent(sql_tool=tool).answer_question("Stress test the International Equity Fund under a 20% market decline.")
+            r = self.agent(sql_tool=tool).answer_question("Stress test the Global Horizons Fund under a 20% market decline.")
         self.assertEqual(r["selected_tool"], "scenario_analysis")
         client.models.generate_content.assert_not_called()
 
     def test_failed_and_unverified_verification_withhold_via_the_agent(self):
-        r = self.agent(scenario_verifier=None).answer_question("Stress test the International Equity Fund under a 20% market decline.")
+        r = self.agent(scenario_verifier=None).answer_question("Stress test the Global Horizons Fund under a 20% market decline.")
         self.assertEqual((r["status"], r["result"]["sector_impacts"], r["result"]["verification"]["status"]), ("error", [], UNVERIFIED))
         self.assertIn("withheld", r["error"])
         broken = MagicMock()
-        bad = copy.deepcopy(self.tool.run("International Equity Fund", market_shock_pct=-20)); bad.pop("verification")
+        bad = copy.deepcopy(self.tool.run("Global Horizons Fund", market_shock_pct=-20)); bad.pop("verification")
         broken.verify.return_value = self.verifier.verify({**bad, "estimated_portfolio_impact_pct": -1.0})
-        r = self.agent(scenario_verifier=broken).answer_question("Stress test the International Equity Fund under a 20% market decline.")
+        r = self.agent(scenario_verifier=broken).answer_question("Stress test the Global Horizons Fund under a 20% market decline.")
         self.assertEqual((r["status"], r["result"]["verification"]["status"], r["result"]["sector_impacts"]), ("error", FAILED, []))
 
     def test_pretty_cli(self):
-        out = cli._format_pretty(self.agent().answer_question("Stress test the International Equity Fund under a 20% market decline."))
-        for needle in ("Tool   : scenario_analysis", "HYPOTHETICAL, not a forecast", "Verification: VERIFIED", "-7.6000", "Estimated portfolio impact: -20.0000", "-5,600,000.00 USD", "not renormalised", "not a forecast or prediction"):
+        out = cli._format_pretty(self.agent().answer_question("Stress test the Global Horizons Fund under a 20% market decline."))
+        for needle in ("Tool   : scenario_analysis", "HYPOTHETICAL, not a forecast", "Verification: VERIFIED", "-11.4000", "Estimated portfolio impact: -20.0000", "-6,600,000.00 USD", "not renormalised", "not a forecast or prediction"):
             self.assertIn(needle, out)
-        withheld = cli._format_pretty(self.agent(scenario_verifier=None).answer_question("Stress test the International Equity Fund under a 20% market decline."))
+        withheld = cli._format_pretty(self.agent(scenario_verifier=None).answer_question("Stress test the Global Horizons Fund under a 20% market decline."))
         self.assertIn("Verification: UNVERIFIED", withheld)
-        self.assertNotIn("-7.6000", withheld)
+        self.assertNotIn("-11.4000", withheld)
         self.assertNotIn("Estimated portfolio impact", withheld)
 
     def test_existing_response_keys_are_unchanged(self):
-        r = self.agent().answer_question("Stress test the International Equity Fund under a 20% market decline.")
+        r = self.agent().answer_question("Stress test the Global Horizons Fund under a 20% market decline.")
         self.assertEqual(set(r), {"status", "question", "selected_tool", "route_reason", "result", "error"})
 
 
@@ -677,12 +677,12 @@ class TestApi(RealDbCase):
         self.assertEqual(body["shock_limits_pct"], {"min": -100.0, "max": 100.0})
 
     def test_scenario_endpoint_contract(self):
-        body = self.client.post("/api/scenario", json={"portfolio_name": "International Equity Fund", "scenario_id": "technology_sell_off"}).json()
-        self.assertEqual((body["status"], body["tool"], body["estimated_portfolio_impact_pct"], body["verification"]["status"]), ("success", "scenario_analysis", -9.0, "verified"))
-        custom = self.client.post("/api/scenario", json={"portfolio_name": "Balanced Portfolio", "market_shock_pct": -10, "sector_shocks": {"Technology": -25}}).json()
+        body = self.client.post("/api/scenario", json={"portfolio_name": "Global Horizons Fund", "scenario_id": "technology_sell_off"}).json()
+        self.assertEqual((body["status"], body["tool"], body["estimated_portfolio_impact_pct"], body["verification"]["status"]), ("success", "scenario_analysis", -14.25, "verified"))
+        custom = self.client.post("/api/scenario", json={"portfolio_name": "Keystone Blend Portfolio", "market_shock_pct": -10, "sector_shocks": {"Technology": -25}}).json()
         self.assertEqual(custom["verification"]["status"], "verified")
         self.assertEqual(custom["scenario"]["type"], "custom")
-        invalid = self.client.post("/api/scenario", json={"portfolio_name": "International Equity Fund", "market_shock_pct": -150})
+        invalid = self.client.post("/api/scenario", json={"portfolio_name": "Global Horizons Fund", "market_shock_pct": -150})
         self.assertEqual(invalid.status_code, 200)
         self.assertEqual((invalid.json()["status"], invalid.json()["error_type"]), ("error", "invalid_scenario"))
         unknown = self.client.post("/api/scenario", json={"portfolio_name": "Atlantis", "scenario_id": "energy_shock"}).json()
@@ -692,11 +692,11 @@ class TestApi(RealDbCase):
         for body in ({}, {"portfolio_name": ""}, {"portfolio_name": "x", "market_shock_pct": "abc"}, {"portfolio_name": "x", "sector_shocks": [1]},
                      {"portfolio_name": "x", "sector_shocks": {f"s{i}": 1 for i in range(30)}}):
             self.assertEqual(self.client.post("/api/scenario", json=body).status_code, 422, body)
-        nan = self.client.post("/api/scenario", content='{"portfolio_name": "International Equity Fund", "market_shock_pct": NaN}', headers={"Content-Type": "application/json"})
+        nan = self.client.post("/api/scenario", content='{"portfolio_name": "Global Horizons Fund", "market_shock_pct": NaN}', headers={"Content-Type": "application/json"})
         self.assertEqual(nan.status_code, 422)
 
     def test_security_headers_and_no_public_access_are_unchanged(self):
-        r = self.client.post("/api/scenario", json={"portfolio_name": "International Equity Fund", "scenario_id": "energy_shock"})
+        r = self.client.post("/api/scenario", json={"portfolio_name": "Global Horizons Fund", "scenario_id": "energy_shock"})
         self.assertEqual(r.headers.get("cache-control"), "no-store")
         self.assertNotIn("access-control-allow-origin", {k.lower() for k in r.headers})
         from fastapi.testclient import TestClient
@@ -706,19 +706,19 @@ class TestApi(RealDbCase):
         self.assertEqual(foreign.post("/api/scenario", json={"portfolio_name": "x", "scenario_id": "energy_shock"}).status_code, 400)
 
     def test_ask_endpoint_routes_scenarios_and_leaves_other_questions_alone(self):
-        body = self.client.post("/api/ask", json={"question": "Stress test the International Equity Fund under a 20% market decline."}).json()
+        body = self.client.post("/api/ask", json={"question": "Stress test the Global Horizons Fund under a 20% market decline."}).json()
         self.assertEqual((body["selected_tool"], body["result"]["verification"]["status"]), ("scenario_analysis", "verified"))
         self.assertEqual(self.client.post("/api/ask", json={"question": "How many portfolios do we have in total?"}).json()["selected_tool"], "sql_query")
 
     def test_service_withholds_when_verification_fails(self):
-        bad = copy.deepcopy(self.tool.run("International Equity Fund", market_shock_pct=-20)); bad.pop("verification"); bad["sector_impacts"][0]["contribution_pp"] = 1.0
+        bad = copy.deepcopy(self.tool.run("Global Horizons Fund", market_shock_pct=-20)); bad.pop("verification"); bad["sector_impacts"][0]["contribution_pp"] = 1.0
         with patch.object(ScenarioTool, "_compute", return_value=bad):
-            out = self.service.scenario("International Equity Fund", None, -20, None)
+            out = self.service.scenario("Global Horizons Fund", None, -20, None)
         self.assertEqual((out["status"], out["sector_impacts"], out["verification"]["status"]), ("error", [], FAILED))
 
     def test_nothing_is_written(self):
         before = self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"]
-        self.client.post("/api/scenario", json={"portfolio_name": "International Equity Fund", "scenario_id": "severe_market_stress"})
+        self.client.post("/api/scenario", json={"portfolio_name": "Global Horizons Fund", "scenario_id": "severe_market_stress"})
         self.assertEqual(self.db.execute_read_only("SELECT COUNT(*) AS n FROM holdings")["rows"][0]["n"], before)
 
 

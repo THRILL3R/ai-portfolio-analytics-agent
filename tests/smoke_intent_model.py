@@ -70,8 +70,8 @@ class TestRealModelSmoke(unittest.TestCase):
         for text in ("What can you do?", "What things can you do?", "How can you help me?", "What questions can I ask?",
                      "Tell me about your features.", "What kind of portfolio analysis is available?", "How should I use this assistant?"):
             self.assertEqual(c(text).intent, Intent.CAPABILITIES, text)
-        for text in ("Hi, how many portfolios do we have?", "What can you tell me about Growth Equity Fund holdings?",
-                     "Can you help me calculate Balanced Portfolio exposure?", "Show the top holdings in Growth Equity Fund.",
+        for text in ("Hi, how many portfolios do we have?", "What can you tell me about Summit Leaders Fund holdings?",
+                     "Can you help me calculate Keystone Blend Portfolio exposure?", "Show the top holdings in Summit Leaders Fund.",
                      "Compare portfolios by risk.", "What is the total AUM?"):
             self.assertIn(c(text).intent, ANALYTICAL, text)
 
@@ -98,13 +98,13 @@ class TestRealModelSmoke(unittest.TestCase):
     def test_historical_risk_questions_reach_sql_with_the_real_classifier(self):
         """The exact query that used to be misrouted to the exposure calculator, plus related historical-risk questions."""
         questions = [
-            "What was the maximum drawdown of the Growth Equity Fund last year?",
-            "What is the Sharpe ratio of the Balanced Portfolio?",
-            "Show the VaR 95 for the Growth Equity Fund",
-            "What is the volatility of the Tech Innovation Fund?",
-            "What were the historical returns of the International Equity Fund?",
-            "What is the tracking error of the Growth Equity Fund?",
-            "What was the NAV of the Growth Equity Fund in 2023?",
+            "What was the maximum drawdown of the Summit Leaders Fund last year?",
+            "What is the Sharpe ratio of the Keystone Blend Portfolio?",
+            "Show the VaR 95 for the Summit Leaders Fund",
+            "What is the volatility of the Quantum Systems Fund?",
+            "What were the historical returns of the Global Horizons Fund?",
+            "What is the tracking error of the Summit Leaders Fund?",
+            "What was the NAV of the Summit Leaders Fund in 2023?",
         ]
         for q in questions:
             sql, exposure = MagicMock(), MagicMock()
@@ -124,11 +124,11 @@ class TestRealModelSmoke(unittest.TestCase):
         db = PortfolioDatabase()
         agent = PortfolioAgent(db=db, sql_tool=SQLQueryTool(db=db, use_gemini=False), exposure_tool=ExposureCalculator(db=db), intent_classifier=self.clf)
         cases = [
-            ("What are the sector exposures for the Tech Innovation Fund?", "exposure_calculator"),
-            ("Calculate the sector exposure breakdown for international equity", "exposure_calculator"),
-            ("Show the holdings and sector exposure breakdown for the International Equity Fund", "hybrid_analysis"),
-            ("Stress test the International Equity Fund under a 20% market decline.", "scenario_analysis"),
-            ("Show me the top 5 holdings by cost basis in the Growth Equity Fund", "sql_query"),
+            ("What are the sector exposures for the Quantum Systems Fund?", "exposure_calculator"),
+            ("Calculate the sector exposure breakdown for global horizons", "exposure_calculator"),
+            ("Show the holdings and sector exposure breakdown for the Global Horizons Fund", "hybrid_analysis"),
+            ("Stress test the Global Horizons Fund under a 20% market decline.", "scenario_analysis"),
+            ("Show me the top 5 holdings by cost basis in the Summit Leaders Fund", "sql_query"),
         ]
         for q, tool in cases:
             with self.subTest(q):

@@ -15,7 +15,7 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python -m portfolio_api", description="Local web adapter for the agent.")
+    p = argparse.ArgumentParser(prog="python -m portfolio_api", description="Local web adapter for the portfolio agent.")
     p.add_argument("--host", default="127.0.0.1", help="Bind address (loopback only; default 127.0.0.1).")
     p.add_argument("--port", type=int, default=8000, help="Port (default 8000).")
     p.add_argument("--db", default=None, help="SQLite database path (default: database/portfolio.db).")
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     if not service.health()["database_ready"]:
         print("Database not initialised. Run: python init_db.py", file=sys.stderr)
         return 1
-    uvicorn.run(create_app(service), host=args.host, port=args.port, log_level="info")
+    uvicorn.run(create_app(service, uploads_enabled=True), host=args.host, port=args.port, log_level="info")
     return 0
 
 

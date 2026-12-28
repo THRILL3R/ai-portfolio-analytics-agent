@@ -20,6 +20,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 import main as cli
 from portfolio_agent.agent import CONVERSATION_EXAMPLE_QUESTIONS, PortfolioAgent
 from portfolio_agent.database import PortfolioDatabase
+from portfolio_agent.intent_classifier import Intent
 from portfolio_agent.sql_generator import GeminiSQLGenerator
 from portfolio_agent.tools import SQLQueryTool
 
@@ -38,8 +39,8 @@ NOT_CONVERSATION = [
     "hello world",
     "hi, what is the weather",
     "Tell me a joke",
-    "hey, show me the top 5 holdings by cost basis in the Growth Equity Fund",
-    "thanks for the sector exposure for Tech Innovation Fund",
+    "hey, show me the top 5 holdings by cost basis in the Summit Leaders Fund",
+    "thanks for the sector exposure for Quantum Systems Fund",
     "What is the meaning of life?",
 ]
 
@@ -150,12 +151,43 @@ class TestConversationInBothModes(unittest.TestCase):
         resp = agent.answer_question("How many portfolios do we have in total?")
         self.assertEqual((resp["status"], resp["selected_tool"]), ("success", "sql_query"))
         self.assertEqual(resp["result"]["rows"][0]["COUNT(*)"], 13)
-        resp = agent.answer_question("What are the sector exposures for the Tech Innovation Fund?")
+        resp = agent.answer_question("What are the sector exposures for the Quantum Systems Fund?")
         self.assertEqual((resp["status"], resp["selected_tool"]), ("success", "exposure_calculator"))
         # A greeting prefix with a real question is a real question.
         resp = agent.answer_question("hello, how many portfolios do we have in total?")
         self.assertEqual(resp["status"], "success")
         self.assertEqual(resp["selected_tool"], "sql_query")
+
+
+class TestClassifierExposureHintNeedsPortfolio(unittest.TestCase):
+    """A classifier "sector exposure" hint alone must not send a data question to the exposure calculator."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.db = PortfolioDatabase()
+        if not cls.db.is_initialized():
+            cls.db.initialize_database()
+        cls.agent = PortfolioAgent(db=cls.db, sql_tool=SQLQueryTool(db=cls.db, use_gemini=False))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+
+    def test_hint_without_a_portfolio_goes_to_the_sql_tool(self):
+        for q in ["total number of technological funds", "How many portfolios hold Technology securities?"]:
+            resp = self.agent._route_analytical(q, hint=Intent.SECTOR_EXPOSURE, allow_gemini=False)
+            self.assertEqual(resp["selected_tool"], "sql_query", q)
+            self.assertNotIn("Could not determine which portfolio", str(resp.get("error")))
+
+    def test_hint_with_a_portfolio_still_goes_to_the_exposure_calculator(self):
+        resp = self.agent._route_analytical("show sector allocation for Global Horizons", hint=Intent.SECTOR_EXPOSURE, allow_gemini=False)
+        self.assertEqual((resp["status"], resp["selected_tool"]), ("success", "exposure_calculator"))
+        self.assertEqual(resp["result"]["portfolio_name"], "Global Horizons Fund")
+
+    def test_keyword_exposure_question_without_a_name_is_unchanged(self):
+        resp = self.agent._route_analytical("show sector exposure", allow_gemini=False)
+        self.assertEqual(resp["selected_tool"], "exposure_calculator")
+        self.assertEqual(resp["status"], "error")
 
 
 class TestConversationCli(unittest.TestCase):

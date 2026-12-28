@@ -1,7 +1,7 @@
 """
 Hybrid analysis: one question that needs BOTH database information and deterministic sector exposure.
 
-Example: "Show the holdings and sector exposure breakdown for the International Equity Fund".
+Example: "Show the holdings and sector exposure breakdown for the Global Horizons Fund".
 
 This module only *coordinates* existing components; it contains no calculation and no SQL of its own:
 

@@ -5,12 +5,12 @@
 | Item | Value |
 |---|---|
 | Evaluation mode | Deterministic (rule-based SQL generation, no API key required) |
-| Run started | 2026-11-09T04:08:58+05:30 |
-| Duration | 0.01 s |
+| Run started | 2026-12-28T16:52:04+05:30 |
+| Duration | 1.45 s |
 | Python | 3.13.16 (Windows) |
 | Ground truth | `ground_truth_dataset.json` (10 questions) |
 | Database | `database\portfolio.db` |
-| Data integrity | 603 DB rows vs 603 CSV rows across 9 tables (match); 0 foreign-key violations |
+| Data integrity | 16515 DB rows vs 16515 CSV rows across 9 tables (match); 0 foreign-key violations |
 
 ## Method
 
@@ -47,7 +47,7 @@ None. All questions passed.
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.6 ms
+- Agent time: 1308.9 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -75,7 +75,7 @@ Actual result:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.1 ms
+- Agent time: 5.8 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -88,31 +88,31 @@ Expected result:
 
 | portfolio_name |
 |---|
-| Growth Equity Fund |
-| Conservative Income Fund |
-| Tech Innovation Fund |
-| Balanced Portfolio |
-| ESG Sustainable Fund |
-| Small Cap Value Fund |
-| International Equity Fund |
-| Fixed Income Plus |
-| Dividend Aristocrats Fund |
-| Emerging Markets Fund |
+| Summit Leaders Fund |
+| Harbor Income Fund |
+| Quantum Systems Fund |
+| Keystone Blend Portfolio |
+| Evergreen Impact Fund |
+| Micro Value Fund |
+| Global Horizons Fund |
+| Anchor Bond Fund |
+| Steady Dividend Fund |
+| Rising Economies Fund |
 
 Actual result:
 
 | portfolio_name |
 |---|
-| Growth Equity Fund |
-| Conservative Income Fund |
-| Tech Innovation Fund |
-| Balanced Portfolio |
-| ESG Sustainable Fund |
-| Small Cap Value Fund |
-| International Equity Fund |
-| Fixed Income Plus |
-| Dividend Aristocrats Fund |
-| Emerging Markets Fund |
+| Summit Leaders Fund |
+| Harbor Income Fund |
+| Quantum Systems Fund |
+| Keystone Blend Portfolio |
+| Evergreen Impact Fund |
+| Micro Value Fund |
+| Global Horizons Fund |
+| Anchor Bond Fund |
+| Steady Dividend Fund |
+| Rising Economies Fund |
 
 ### Q3 - PASS
 
@@ -121,7 +121,7 @@ Actual result:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.1 ms
+- Agent time: 8.3 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -134,27 +134,27 @@ Expected result:
 
 | symbol | company_name |
 |---|---|
-| AAPL | Apple Inc. |
-| MSFT | Microsoft Corporation |
-| GOOGL | Alphabet Inc. |
-| META | Meta Platforms Inc. |
-| NVDA | NVIDIA Corporation |
-| AVGO | Broadcom Inc. |
-| CRM | Salesforce Inc. |
-| ORCL | Oracle Corporation |
+| NVLX | Novalux Systems |
+| CRDT | Cordant Software |
+| HLXD | Helix Data |
+| PLSR | Pulsar Networks |
+| QNTA | Quanta Forge Chips |
+| SLCN | Silicon Arbor |
+| NMBS | Nimbus Cloudworks |
+| DTMS | Datumstream |
 
 Actual result:
 
 | symbol | company_name |
 |---|---|
-| AAPL | Apple Inc. |
-| MSFT | Microsoft Corporation |
-| GOOGL | Alphabet Inc. |
-| META | Meta Platforms Inc. |
-| NVDA | NVIDIA Corporation |
-| AVGO | Broadcom Inc. |
-| CRM | Salesforce Inc. |
-| ORCL | Oracle Corporation |
+| NVLX | Novalux Systems |
+| CRDT | Cordant Software |
+| HLXD | Helix Data |
+| PLSR | Pulsar Networks |
+| QNTA | Quanta Forge Chips |
+| SLCN | Silicon Arbor |
+| NMBS | Nimbus Cloudworks |
+| DTMS | Datumstream |
 
 ### Q4 - PASS
 
@@ -163,7 +163,7 @@ Actual result:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.1 ms
+- Agent time: 7.4 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -176,22 +176,22 @@ Expected result:
 
 | SUM(total_aum) |
 |---|
-| 85,000,000 |
+| 101,000,000 |
 
 Actual result:
 
 | SUM(total_aum) |
 |---|
-| 85,000,000 |
+| 101,000,000 |
 
 ### Q5 - PASS
 
-**Question:** Show me the top 5 holdings by cost basis in the Growth Equity Fund
+**Question:** Show me the top 5 holdings by cost basis in the Summit Leaders Fund
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.2 ms
+- Agent time: 15.2 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -204,21 +204,21 @@ Expected result:
 
 | holding_id | symbol | company_name | quantity | cost_basis |
 |---|---|---|---|---|
-| 1 | AAPL | Apple Inc. | 2,500 | 438,000 |
-| 8 | AMZN | Amazon.com Inc. | 100 | 320,000 |
-| 2 | MSFT | Microsoft Corporation | 800 | 304,400 |
-| 3 | NVDA | NVIDIA Corporation | 400 | 288,040 |
-| 6 | CRM | Salesforce Inc. | 1,000 | 185,400 |
+| 1 | NVLX | Novalux Systems | 44,397 | 11,997,401.31 |
+| 6 | NMBS | Nimbus Cloudworks | 32,879 | 6,737,235.89 |
+| 4 | PLSR | Pulsar Networks | 14,157 | 4,638,965.76 |
+| 8 | MRDN | Meridian Marketplaces | 42,116 | 3,464,041 |
+| 7 | DTMS | Datumstream | 39,423 | 2,786,023.41 |
 
 Actual result:
 
 | holding_id | symbol | company_name | quantity | cost_basis |
 |---|---|---|---|---|
-| 1 | AAPL | Apple Inc. | 2,500 | 438,000 |
-| 8 | AMZN | Amazon.com Inc. | 100 | 320,000 |
-| 2 | MSFT | Microsoft Corporation | 800 | 304,400 |
-| 3 | NVDA | NVIDIA Corporation | 400 | 288,040 |
-| 6 | CRM | Salesforce Inc. | 1,000 | 185,400 |
+| 1 | NVLX | Novalux Systems | 44,397 | 11,997,401.31 |
+| 6 | NMBS | Nimbus Cloudworks | 32,879 | 6,737,235.89 |
+| 4 | PLSR | Pulsar Networks | 14,157 | 4,638,965.76 |
+| 8 | MRDN | Meridian Marketplaces | 42,116 | 3,464,041 |
+| 7 | DTMS | Datumstream | 39,423 | 2,786,023.41 |
 
 Notes:
 
@@ -231,7 +231,7 @@ Notes:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.1 ms
+- Agent time: 10.0 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -244,25 +244,25 @@ Expected result:
 
 | sector_name | avg_price |
 |---|---|
-| Consumer Discretionary | 3,380 |
-| Technology | 719.245 |
-| Healthcare | 285.17 |
-| Automotive | 248.5 |
-| Financials | 201.2125 |
-| Consumer Staples | 173.8625 |
-| Energy | 128.575 |
+| Technology | 315.54375 |
+| Healthcare | 240.85 |
+| Automotive | 231.8 |
+| Financials | 175.5625 |
+| Consumer Staples | 150.2375 |
+| Energy | 115.45 |
+| Consumer Discretionary | 97.35 |
 
 Actual result:
 
 | sector_name | avg_price |
 |---|---|
-| Consumer Discretionary | 3,380 |
-| Technology | 719.245 |
-| Healthcare | 285.17 |
-| Automotive | 248.5 |
-| Financials | 201.2125 |
-| Consumer Staples | 173.8625 |
-| Energy | 128.575 |
+| Technology | 315.54375 |
+| Healthcare | 240.85 |
+| Automotive | 231.8 |
+| Financials | 175.5625 |
+| Consumer Staples | 150.2375 |
+| Energy | 115.45 |
+| Consumer Discretionary | 97.35 |
 
 Notes:
 
@@ -275,7 +275,7 @@ Notes:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.3 ms
+- Agent time: 15.1 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -288,27 +288,27 @@ Expected result:
 
 | portfolio_name | tech_value | total_value | tech_percentage |
 |---|---|---|---|
-| Tech Innovation Fund | 1,565,292.5 | 1,565,292.5 | 100 |
-| Growth Equity Fund | 1,866,148 | 2,204,148 | 84.67 |
-| Total International Index Fund | 1,427,086 | 2,281,686 | 62.55 |
-| International Equity Fund | 346,888 | 734,928 | 47.2 |
-| Total Stock Market Index Fund | 3,093,520 | 6,622,340 | 46.71 |
-| Balanced Portfolio | 388,704 | 1,073,279 | 36.22 |
-| Emerging Markets Fund | 339,095 | 1,045,100 | 32.45 |
-| ESG Sustainable Fund | 272,978 | 1,007,228 | 27.1 |
+| Quantum Systems Fund | 36,500,045.8 | 36,500,045.8 | 100 |
+| Summit Leaders Fund | 36,899,752.85 | 40,999,745.45 | 90 |
+| Global Horizons Fund | 18,810,071.65 | 32,999,992.85 | 57 |
+| World Index Fund | 13,630,155.6 | 29,000,119.7 | 47 |
+| Broad Equity Index Fund | 28,520,073.15 | 62,000,289.6 | 46 |
+| Rising Economies Fund | 5,459,843.9 | 13,999,878 | 39 |
+| Evergreen Impact Fund | 5,425,203.75 | 17,500,041.65 | 31 |
+| Keystone Blend Portfolio | 5,940,113 | 27,000,181.8 | 22 |
 
 Actual result:
 
 | portfolio_name | tech_value | total_value | tech_percentage |
 |---|---|---|---|
-| Tech Innovation Fund | 1,565,292.5 | 1,565,292.5 | 100 |
-| Growth Equity Fund | 1,866,148 | 2,204,148 | 84.67 |
-| Total International Index Fund | 1,427,086 | 2,281,686 | 62.55 |
-| International Equity Fund | 346,888 | 734,928 | 47.2 |
-| Total Stock Market Index Fund | 3,093,520 | 6,622,340 | 46.71 |
-| Balanced Portfolio | 388,704 | 1,073,279 | 36.22 |
-| Emerging Markets Fund | 339,095 | 1,045,100 | 32.45 |
-| ESG Sustainable Fund | 272,978 | 1,007,228 | 27.1 |
+| Quantum Systems Fund | 36,500,045.8 | 36,500,045.8 | 100 |
+| Summit Leaders Fund | 36,899,752.85 | 40,999,745.45 | 90 |
+| Global Horizons Fund | 18,810,071.65 | 32,999,992.85 | 57 |
+| World Index Fund | 13,630,155.6 | 29,000,119.7 | 47 |
+| Broad Equity Index Fund | 28,520,073.15 | 62,000,289.6 | 46 |
+| Rising Economies Fund | 5,459,843.9 | 13,999,878 | 39 |
+| Evergreen Impact Fund | 5,425,203.75 | 17,500,041.65 | 31 |
+| Keystone Blend Portfolio | 5,940,113 | 27,000,181.8 | 22 |
 
 Notes:
 
@@ -321,7 +321,7 @@ Notes:
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 0.2 ms
+- Agent time: 13.8 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -334,13 +334,13 @@ Expected result:
 
 | portfolio_name | sector_count | total_holdings | diversification_ratio |
 |---|---|---|---|
-| Total Stock Market Index Fund | 6 | 12 | 0.5 |
+| Broad Equity Index Fund | 6 | 12 | 0.5 |
 
 Actual result:
 
 | portfolio_name | sector_count | total_holdings | diversification_ratio |
 |---|---|---|---|
-| Total Stock Market Index Fund | 6 | 12 | 0.5 |
+| Broad Equity Index Fund | 6 | 12 | 0.5 |
 
 Notes:
 
@@ -348,12 +348,12 @@ Notes:
 
 ### Q9 - PASS
 
-**Question:** What are the sector exposures for the Tech Innovation Fund?
+**Question:** What are the sector exposures for the Quantum Systems Fund?
 
 - Selected tool: `exposure_calculator`
 - Agent status: `success`
 - Generation method: `deterministic`
-- Agent time: 0.6 ms
+- Agent time: 15.1 ms
 
 Expected result:
 
@@ -373,30 +373,30 @@ Notes:
 
 ### Q10 - PASS
 
-**Question:** Calculate the sector exposure breakdown for international equity
+**Question:** Calculate the sector exposure breakdown for global horizons
 
 - Selected tool: `exposure_calculator`
 - Agent status: `success`
 - Generation method: `deterministic`
-- Agent time: 0.4 ms
+- Agent time: 16.3 ms
 
 Expected result:
 
 | sector | exposure_pct |
 |---|---|
-| Energy | 38 |
-| Technology | 36 |
-| Automotive | 15 |
-| Consumer Staples | 11 |
+| Technology | 57 |
+| Automotive | 19 |
+| Energy | 16 |
+| Consumer Staples | 8 |
 
 Actual result:
 
 | sector | exposure_pct |
 |---|---|
-| Energy | 38 |
-| Technology | 36 |
-| Automotive | 15 |
-| Consumer Staples | 11 |
+| Technology | 57 |
+| Automotive | 19 |
+| Energy | 16 |
+| Consumer Staples | 8 |
 
 Notes:
 
