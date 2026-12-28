@@ -51,6 +51,7 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
 
 class AskRequest(BaseModel):
     question: str = Field(..., max_length=MAX_QUESTION_CHARS * 2)
+    previous_question: Optional[str] = Field(default=None, max_length=MAX_QUESTION_CHARS * 2)
 
     @field_validator("question")
     @classmethod
@@ -267,8 +268,8 @@ def create_app(
             # deterministic generator, so a burst of traffic can never lock reviewers out.
             budget = store.hit("ask:day:" + time.strftime("%Y%m%d", time.gmtime()), limits.ask_per_day, 86400)
             if not budget.allowed:
-                return source.ask(body.question, allow_gemini=False)
-        return source.ask(body.question)
+                return source.ask(body.question, allow_gemini=False, previous_question=body.previous_question)
+        return source.ask(body.question, previous_question=body.previous_question)
 
     @app.post("/api/exposure", dependencies=[Depends(api_limited)])
     def exposure(body: ExposureRequest, source: PortfolioService = Depends(data_source)) -> Dict[str, Any]:

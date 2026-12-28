@@ -173,6 +173,8 @@ function AnswerCard({ ex, selected, canSelect, onSelect, onRetry, onSuggest }: {
             </div>
           </div>
 
+          {r.interpreted_question && <p className="mb-3 text-body-sm text-indigo-800"><span className="font-semibold">Read as:</span> {r.interpreted_question}</p>}
+
           {r.status === 'success' && isSql(r) && (
             <>
               <p className="text-headline-sm text-text-primary">{r.result.answer_verification?.summary || 'Result for your question'}</p>
@@ -458,6 +460,7 @@ export function Ask() {
     else box.scrollTop = top;
   }, [thread]);
 
+  const lastQuestion = useRef<string | undefined>(undefined);
   const run = useCallback(async (question: string, existingId?: number) => {
     const id = existingId ?? nextId.current++;
     // A new question always brings itself into view; a retry only does so if the reader is still at the bottom.
@@ -466,7 +469,8 @@ export function Ask() {
     setThread((t) => (existingId ? t.map((e) => (e.id === id ? { ...e, status: 'loading', networkError: undefined } : e)) : [...t, { id, question, status: 'loading' }]));
     setSelectedId(id);
     try {
-      const response = await api.ask(question);
+      const response = await api.ask(question, lastQuestion.current);
+      if (response.status === 'success') lastQuestion.current = response.interpreted_question ?? response.question ?? question;
       // Keep the answer in view when it arrives, unless the reader has scrolled up to older messages meanwhile.
       if (following.current) pendingScroll.current = id;
       setThread((t) => t.map((e) => (e.id === id ? { ...e, status: 'done', response } : e)));

@@ -68,3 +68,29 @@ describe('uploading a holdings file', () => {
     expect(screen.queryByLabelText('Holdings CSV file')).not.toBeInTheDocument();
   });
 });
+
+describe('follow-up questions', () => {
+  it('sends the previous question and shows how the follow-up was read', async () => {
+    const base = reply;
+    let asked = 0;
+    reply = (url, method) => {
+      if (url !== '/api/ask') return base(url, method);
+      asked += 1;
+      return {
+        status: 'success', question: asked === 1 ? 'first question' : 'expanded question', selected_tool: null, route_reason: 'r', error: null, result: null,
+        ...(asked === 2 ? { interpreted_question: 'expanded question' } : {}),
+      };
+    };
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/ask']}><App /></MemoryRouter>);
+    for (const q of ['first question', 'and for Y?']) {
+      await user.type(screen.getByLabelText('Your question'), q);
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+      await waitFor(() => expect(calls.filter((c) => c.url === '/api/ask')).toHaveLength(q === 'first question' ? 1 : 2));
+    }
+    const bodies = calls.filter((c) => c.url === '/api/ask').map((c) => JSON.parse(c.body!));
+    expect(bodies[0]).toEqual({ question: 'first question' });
+    expect(bodies[1]).toEqual({ question: 'and for Y?', previous_question: 'first question' });
+    expect(await screen.findByText('Read as:')).toBeInTheDocument();
+  });
+});

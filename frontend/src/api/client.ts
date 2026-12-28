@@ -71,8 +71,8 @@ export const api = {
   login: (code: string) => request<{ authenticated: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ code }) }),
   logout: () => request<{ authenticated: boolean }>('/api/auth/logout', { method: 'POST' }),
   health: () => request<Health>('/api/health'),
-  ask: (question: string) =>
-    request<AgentResponse>('/api/ask', { method: 'POST', body: JSON.stringify({ question }) }),
+  ask: (question: string, previousQuestion?: string) =>
+    request<AgentResponse>('/api/ask', { method: 'POST', body: JSON.stringify({ question, previous_question: previousQuestion }) }),
   exposure: (portfolioName: string) =>
     request<ExposureResult>('/api/exposure', { method: 'POST', body: JSON.stringify({ portfolio_name: portfolioName }) }),
   scenarioOptions: () => request<ScenarioOptions>('/api/scenarios'),

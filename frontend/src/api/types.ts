@@ -164,6 +164,8 @@ export interface ScenarioOptions {
 export interface AgentResponse {
   status: AgentStatus;
   question: string;
+  /** Set when a short follow-up was expanded using the previous question. */
+  interpreted_question?: string;
   selected_tool: ToolName | null;
   route_reason: string;
   result: SqlResult | ExposureResult | ConversationResult | HybridResult | ScenarioResult | null;

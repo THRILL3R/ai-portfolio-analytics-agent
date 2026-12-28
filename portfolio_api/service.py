@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 from portfolio_agent.agent import PortfolioAgent
+from portfolio_agent.follow_up import expand_follow_up
 from portfolio_agent.financial_verifier import FinancialVerifier, apply_verification
 from portfolio_agent.scenario_tool import SHOCK_MAX, SHOCK_MIN, ScenarioTool
 from portfolio_agent.scenario_verifier import ScenarioVerifier
@@ -120,7 +121,7 @@ class PortfolioService:
             raise QuestionValidationError(f"Value is too long (maximum {limit} characters).")
         return cleaned
 
-    def ask(self, question: str, allow_gemini: bool = True) -> Dict[str, Any]:
+    def ask(self, question: str, allow_gemini: bool = True, previous_question: Optional[str] = None) -> Dict[str, Any]:
         """Run the existing PortfolioAgent. The response contract is returned verbatim.
 
         ``allow_gemini=False`` answers this one question with the deterministic generator only (used when a hosted demo's
@@ -133,7 +134,11 @@ class PortfolioService:
                 if not allow_gemini:
                     self.sql_tool.use_gemini = False
                 try:
-                    return self.agent.answer_question(question)
+                    expanded = self._expand(question, previous_question)
+                    response = self.agent.answer_question(expanded or question)
+                    if expanded:
+                        response["interpreted_question"] = expanded  # shown to the user, never silent
+                    return response
                 finally:
                     self.sql_tool.use_gemini = previous
         except Exception:  # defensive: the agent normally returns status='error' itself
@@ -146,6 +151,13 @@ class PortfolioService:
                 "result": None,
                 "error": "The agent failed to process this question.",
             }
+
+    def _expand(self, question: str, previous: Optional[str]) -> Optional[str]:
+        if not previous:
+            return None
+        names = [[r["portfolio_name"] for r in self._rows("SELECT portfolio_name FROM portfolios")],
+                 [r["sector_name"] for r in self._rows("SELECT sector_name FROM sectors")]]
+        return expand_follow_up(question, previous.strip()[:MAX_QUESTION_CHARS], names)
 
     def exposure(self, portfolio_name: str) -> Dict[str, Any]:
         """Run the existing deterministic ExposureCalculator (result returned verbatim)."""

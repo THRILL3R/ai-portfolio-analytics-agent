@@ -99,5 +99,22 @@ class TestUpload(unittest.TestCase):
         self.assertEqual(client.post("/api/upload", json={"csv": CSV}).status_code, 403)
 
 
+class TestFollowUpThroughTheApi(unittest.TestCase):
+    def test_a_follow_up_is_answered_as_a_full_question(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = PortfolioDatabase(Path(tmp) / "f.db")
+            db.initialize_database(reset=True)
+            db.close()
+            service = PortfolioService(db_path=Path(tmp) / "f.db", use_llm=False, use_intent_classifier=False)
+            try:
+                client = TestClient(create_app(service))
+                body = client.post("/api/ask", json={"question": "and for the Harbor Income Fund?",
+                                   "previous_question": "What are the sector exposures for the Summit Leaders Fund?"}).json()
+                self.assertEqual(body["interpreted_question"], "What are the sector exposures for the Harbor Income Fund?")
+                self.assertEqual(body["result"]["portfolio_name"], "Harbor Income Fund")
+            finally:
+                service.close()
+
+
 if __name__ == "__main__":
     unittest.main()
