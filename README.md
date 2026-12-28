@@ -2,6 +2,8 @@
 
 Ask questions about investment portfolios in plain English, from a command line or a web app.
 
+**Live demo:** https://ai-portfolio-analytics-agent.vercel.app
+
 Gemini can turn a question into SQL, but it never executes anything and is never the source of a calculated figure.
 Every query is validated and run read-only, and exposure and scenario figures are recomputed by independent code
 before they are shown.
