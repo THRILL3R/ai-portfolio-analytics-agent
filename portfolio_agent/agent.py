@@ -10,6 +10,15 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Union
 
+from . import routing
+from .conversation import (
+    CAPABILITY_DETAILS,
+    CAPABILITY_MODE_GEMINI,
+    CAPABILITY_MODE_RULES,
+    CONVERSATION_EXAMPLE_QUESTIONS,
+    CONVERSATION_MESSAGES,
+    OUT_OF_SCOPE_MESSAGE,
+)
 from .database import PortfolioDatabase
 from .answer_verifier import AnswerVerifier
 from .financial_verifier import FinancialVerifier, apply_verification, unavailable_verification
@@ -27,118 +36,7 @@ from .tools import SQLQueryTool, ExposureCalculator
 
 logger = logging.getLogger(__name__)
 
-# Keywords that signal a sector-exposure question
-_EXPOSURE_KEYWORDS: List[str] = [
-    "sector exposure",
-    "exposure breakdown",
-    "sector allocation",
-    "sector distribution",
-    "sector mix",
-    "sector weight",
-    "exposure for",
-    "show exposure",
-    "calculate exposure",
-    "calculate the sector exposure",
-    "sector exposures",
-    "percentage is invested in",
-    "percentage invested in",
-]
-
-# Phrases that should NOT be routed to exposure. These signal the Q7-style
-# cross-portfolio market-value calculation (quantity * current_price), which is a
-# different metric from weight-based equity sector exposure and belongs to the SQL tool.
-_EXPOSURE_EXCLUSIONS: List[str] = [
-    "for each portfolio",
-    "each portfolio",
-    "by portfolio",
-    "per portfolio",
-    "across portfolios",
-    "across all portfolios",
-    "total portfolio value",
-    "market value",
-    "tech_percentage",
-]
-
-# --- Conversational intents (handled before any tool routing) -------------------------
-# Only a message that is *entirely* a greeting / acknowledgement / goodbye matches (after
-# lower-casing and stripping punctuation). "hi, show me the top holdings" or "hello world"
-# do not match, so they keep their normal routing and unsupported-question handling.
-_GREETING_RE = re.compile(
-    r"^(?:(?:hi+|hello+|hey+|hiya|howdy|greetings|good (?:morning|afternoon|evening))"
-    r"(?: (?:there|team|everyone|all))?(?: how are you(?: doing)?(?: today)?)?"
-    r"|how are you(?: doing)?(?: today)?)$"
-)
-_THANKS_RE = re.compile(
-    r"^(?:(?:ok(?:ay)?|great|cool|nice|perfect|awesome|got it|understood|sounds good|alright)(?: (?:thanks|thank you))?"
-    r"|(?:thanks|thank you|thx|ty|many thanks|cheers)(?: (?:a lot|so much|very much|a ton))?(?: (?:again|mate))?"
-    r"|(?:great|perfect|awesome|cool|nice) (?:thanks|thank you))$"
-)
-_GOODBYE_RE = re.compile(r"^(?:bye+|goodbye|good ?night|see you(?: later| soon)?|take care)$")
-
-CONVERSATION_EXAMPLE_QUESTIONS: List[str] = [
-    "How many portfolios do we have in total?",
-    "What are the names of all active portfolios?",
-    "Show me the top 5 holdings by cost basis in the Summit Leaders Fund",
-    "What are the sector exposures for the Quantum Systems Fund?",
-]
-
-_CONVERSATION_MESSAGES: Dict[str, str] = {
-    "greeting": (
-        "Hello! I'm your portfolio analytics assistant. I can answer questions about "
-        "portfolios, holdings, securities and sectors, and calculate sector exposure. "
-        "Try one of these:"
-    ),
-    "thanks": "You're welcome! Ask me another portfolio question whenever you're ready, for example:",
-    "goodbye": "Goodbye! Come back any time you have a question about your portfolios.",
-    "identity": (
-        "I'm the Portfolio Analytics Agent, a prototype assistant for exploring a sample portfolio "
-        "dataset. I turn your questions into read-only database queries and calculate equity sector exposure "
-        "with a deterministic calculator. I'm not a person, and nothing I say is investment advice."
-    ),
-    "capabilities": "Here is what I can do with the sample portfolio dataset, and a few questions to start with:",
-    "clarification": (
-        "I'm not sure what you'd like to know. Could you name the portfolio, sector or measure you mean? "
-        "For example:"
-    ),
-    "unsupported": (
-        "That's outside what I can help with. I answer questions about the sample portfolios, their holdings, "
-        "securities and sectors, and I can calculate sector exposure. For example:"
-    ),
-}
-
-# Actual implemented features, shown for "what can you do?". Keep in step with the tools.
-_CAPABILITY_DETAILS: List[str] = [
-    "Portfolio facts: how many portfolios there are, which are active, and total AUM for a target risk level.",
-    "Holdings and securities: top holdings by cost basis for a portfolio, securities in a sector, and the average "
-    "price per sector.",
-    "Diversification: portfolios holding more than five sectors, and the Technology share of each portfolio's value.",
-    "Sector exposure: a deterministic, equity-only sector breakdown for a named portfolio, with charts.",
-    "Every database answer shows the read-only SQL that ran and its bound parameters. I cannot change data, "
-    "and I do not give investment advice.",
-]
-_CAPABILITY_MODE_GEMINI = (
-    "Questions are translated to SQL by Gemini when it is available, with a safe rule-based fallback."
-)
-_CAPABILITY_MODE_RULES = (
-    "This instance uses the rule-based SQL generator only, so database questions work best when they match the "
-    "topics above."
-)
-
-# Historical / descriptive questions about STORED performance and risk data (portfolio_performance, risk_metrics). They are
-# answered from the database by the SQL tool; a classifier hint towards "sector exposure" must not divert them.
-_HISTORICAL_RISK_RE = re.compile(
-    r"\b(?:max(?:imum)?\s+drawdowns?|drawdowns?|volatilit(?:y|ies)|sharpe|sortino|c?var|value[\s-]at[\s-]risk|tracking\s+error|information\s+ratio|"
-    r"beta|correlation|returns?|performance|nav|historical(?:ly)?|history|year[\s-]to[\s-]date|ytd|since\s+inception|"
-    r"(?:last|previous|prior|past)\s+(?:\d+\s+)?(?:years?|quarters?|months?|weeks?|days?)|in\s+(?:19|20)\d{2})\b",
-    re.IGNORECASE,
-)
-
 _UNSET: Any = object()  # sentinel: "read the intent-classifier setting from the environment"
-
-_OUT_OF_SCOPE_MESSAGE = (
-    "That's outside what I can help with. I answer questions about the sample portfolios, their holdings, "
-    "securities and sectors, and I can calculate sector exposure."
-)
 
 
 class PortfolioAgent:
@@ -311,31 +209,18 @@ class PortfolioAgent:
 
     @staticmethod
     def _is_historical_risk_question(question: str) -> bool:
-        """Wording about stored historical returns, performance, drawdown, volatility, VaR, Sharpe, tracking error or a past period."""
-        return bool(_HISTORICAL_RISK_RE.search(question))
+        return routing.is_historical_risk_question(question)
 
     def _mentions_portfolio(self, question: str) -> bool:
         return bool(re.search(r"\b(?:portfolios?|funds?)\b", question, re.IGNORECASE)) or self._known_portfolio_name(question) is not None
 
     @staticmethod
     def _has_exposure_exclusion(question: str) -> bool:
-        norm = question.lower()
-        return any(excl in norm for excl in _EXPOSURE_EXCLUSIONS)
+        return routing.has_exposure_exclusion(question)
 
     @staticmethod
     def _detect_conversation_intent(question: str) -> Optional[str]:
-        """Return 'greeting', 'thanks' or 'goodbye' if the whole message is one, else None."""
-        norm = re.sub(r"[^a-z0-9 ]+", " ", question.lower())
-        norm = " ".join(norm.split())
-        if not norm or len(norm) > 40:
-            return None
-        if _GREETING_RE.match(norm):
-            return "greeting"
-        if _THANKS_RE.match(norm):
-            return "thanks"
-        if _GOODBYE_RE.match(norm):
-            return "goodbye"
-        return None
+        return routing.detect_conversation_intent(question)
 
     def _handle_conversation(self, question: str, intent: str, local_semantic: bool = False) -> Dict[str, Any]:
         """
@@ -350,12 +235,12 @@ class PortfolioAgent:
         result: Dict[str, Any] = {
             "tool": "conversation",
             "intent": intent,
-            "message": _CONVERSATION_MESSAGES[intent],
+            "message": CONVERSATION_MESSAGES[intent],
             "suggested_questions": [] if intent == "goodbye" else list(CONVERSATION_EXAMPLE_QUESTIONS),
         }
         if intent == "capabilities":
-            mode = _CAPABILITY_MODE_GEMINI if getattr(self.sql_tool, "use_gemini", False) is True else _CAPABILITY_MODE_RULES
-            result["details"] = [*_CAPABILITY_DETAILS, mode]
+            mode = CAPABILITY_MODE_GEMINI if getattr(self.sql_tool, "use_gemini", False) is True else CAPABILITY_MODE_RULES
+            result["details"] = [*CAPABILITY_DETAILS, mode]
         return self._make_response(
             status="conversation",
             question=question,
@@ -373,7 +258,7 @@ class PortfolioAgent:
             selected_tool=None,
             route_reason="Recognised an out-of-scope question (local semantic classifier); declined without invoking any tool.",
             result=None,
-            error=_OUT_OF_SCOPE_MESSAGE,
+            error=OUT_OF_SCOPE_MESSAGE,
         )
 
     def _known_portfolio_name(self, question: str) -> Optional[str]:
@@ -388,121 +273,10 @@ class PortfolioAgent:
         return max(matches, key=len) if matches else None
 
     def _is_exposure_question(self, question: str) -> bool:
-        """
-        Determine whether the question is asking for sector exposure.
-
-        Uses keyword matching against exposure-specific phrases,
-        while excluding questions that reference per-portfolio
-        percentage breakdowns handled by the SQL tool (Q7).
-        """
-        norm = question.lower()
-
-        # Check exclusions first — Q7 talks about "percentage" and "each portfolio"
-        for excl in _EXPOSURE_EXCLUSIONS:
-            if excl in norm:
-                return False
-
-        # Check for exposure keywords
-        for kw in _EXPOSURE_KEYWORDS:
-            if kw in norm:
-                return True
-
-        return False
+        return routing.is_exposure_question(question)
 
     def _extract_portfolio_name(self, question: str) -> Optional[str]:
-        """
-        Extract a portfolio identifier from a sector-exposure question.
-
-        Strategy:
-        1. Match 'for <name>' pattern after exposure keywords.
-        2. Match 'for the <name>' pattern.
-        3. Match quoted portfolio names.
-        4. Match 'portfolio <id>' pattern.
-        5. Fallback: extract the noun phrase following the last exposure keyword.
-        """
-        norm = question.strip()
-
-        # 1. Quoted portfolio name: "Quantum Systems Fund" or 'Quantum Systems Fund'
-        quoted_match = re.search(r"""["']([^"']+)["']""", norm)
-        if quoted_match:
-            return quoted_match.group(1).strip()
-
-        # 2. Pattern: "portfolio <id>" (numeric) — check before generic "for <name>"
-        pid_match = re.search(r"\bportfolio\s+(\d+)\b", norm, re.IGNORECASE)
-        if pid_match:
-            return pid_match.group(1)
-
-        # 3. Pattern: "for the <name>" or "for <name>" — capture until end or punctuation
-        for_match = re.search(
-            r"\bfor\s+(?:the\s+)?(.+?)(?:\?|$)",
-            norm,
-            re.IGNORECASE,
-        )
-        if for_match:
-            candidate = for_match.group(1).strip().rstrip("?. ")
-            # Filter out generic phrases that aren't portfolio names
-            if candidate and candidate.lower() not in (
-                "portfolios",
-                "portfolio",
-                "each portfolio",
-                "all portfolios",
-                "the portfolio",
-            ):
-                return candidate
-
-        # 4. Pattern: "... in <Sector> in <Portfolio>" (e.g., "in Technology in Quantum Systems Fund")
-        double_in = re.search(
-            r"\bin\s+[a-zA-Z]+\s+in\s+(?:the\s+)?(.+?)(?:\?|$)",
-            norm,
-            re.IGNORECASE,
-        )
-        if double_in:
-            candidate = double_in.group(1).strip().rstrip("?. ")
-            if candidate and candidate.lower() not in (
-                "portfolios",
-                "portfolio",
-                "each portfolio",
-                "all portfolios",
-                "the portfolio",
-            ):
-                return candidate
-
-        # 5. Pattern: "in <name>" (e.g., "in Quantum Systems Fund")
-        in_match = re.search(
-            r"\bin\s+(?:the\s+)?(.+?)(?:\?|$)",
-            norm,
-            re.IGNORECASE,
-        )
-        if in_match:
-            candidate = in_match.group(1).strip().rstrip("?. ")
-            if candidate and candidate.lower() not in (
-                "portfolios",
-                "portfolio",
-                "each portfolio",
-                "all portfolios",
-                "the portfolio",
-            ):
-                return candidate
-
-        # 6. Fallback: text after last exposure keyword occurrence
-        lower = norm.lower()
-        last_pos = -1
-        matched_kw = ""
-        for kw in _EXPOSURE_KEYWORDS:
-            pos = lower.rfind(kw)
-            # On a tie prefer the longer keyword, so "sector exposures" is not cut to "sector exposure" + "s".
-            if pos > last_pos or (pos == last_pos and pos >= 0 and len(kw) > len(matched_kw)):
-                last_pos = pos
-                matched_kw = kw
-
-        if last_pos >= 0:
-            remainder = norm[last_pos + len(matched_kw) :].strip().rstrip("?. ")
-            # Remove leading prepositions
-            remainder = re.sub(r"^(?:for|of|in)\s+(?:the\s+)?", "", remainder, flags=re.IGNORECASE).strip()
-            if remainder:
-                return remainder
-
-        return None
+        return routing.extract_portfolio_name(question)
 
     def _handle_exposure(self, question: str, prefer_known_name: bool = False) -> Dict[str, Any]:
         """
@@ -559,14 +333,6 @@ class PortfolioAgent:
         except Exception:
             return []
 
-    @staticmethod
-    def _scenario_portfolio_text(question: str) -> Optional[str]:
-        m = re.search(r"\b(?:for|of|on|in)\s+(?:the\s+)?(.+?)(?:\s+(?:under|if|when|with|after|following|given|assuming|using)\b|[?.!]*$)", question, re.IGNORECASE)
-        candidate = m.group(1).strip() if m else ""
-        if not candidate or re.match(r"(?:that|this|these|those|a|an|each|all|every|any)\b", candidate, re.IGNORECASE) or re.search(r"\bsectors?\b", candidate, re.IGNORECASE):
-            return None
-        return candidate
-
     def _handle_scenario(self, question: str) -> Dict[str, Any]:
         """Hypothetical scenario / stress test (see scenario_tool.py). Deterministic; Gemini is never involved."""
         reason = "Question asks for a hypothetical scenario or stress test; routed to the deterministic scenario tool (no Gemini)."
@@ -577,7 +343,7 @@ class PortfolioAgent:
                 error="Please state the scenario: a predefined one (broad market downturn, severe market stress, technology sell-off, "
                       "energy shock) or a shock, e.g. 'Stress test the Global Horizons Fund under a 20% market decline'.",
             )
-        portfolio_text = self._known_portfolio_name(question) or self._scenario_portfolio_text(question)
+        portfolio_text = self._known_portfolio_name(question) or routing.scenario_portfolio_text(question)
         if not portfolio_text:
             return self._make_response(
                 status="error", question=question, selected_tool=SCENARIO_TOOL, route_reason=reason, result=None,
