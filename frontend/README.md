@@ -11,7 +11,6 @@ A React + Vite + TypeScript interface for the existing Python agent. It is **opt
 | Evaluation | `/evaluation` | The evaluator's saved report files (static view) |
 | About | `/about` | Static explanatory copy |
 
-Visual reference: `design-reference/` holds the original Stitch exports (HTML, screenshots and `DESIGN.md`)
 untouched.
 corrected and why.
 
@@ -52,7 +51,7 @@ adds no business logic.
 | `POST /api/ask` `{question}` | Runs `PortfolioAgent.answer_question`; the response contract (`status, question, selected_tool, route_reason, result, error`) is returned as is. |
 | `POST /api/exposure` `{portfolio_name}` | Runs `ExposureCalculator.calculate`; result returned as is. |
 | `GET /api/portfolios`, `GET /api/portfolios/{id}` | Portfolio list; holdings, performance and risk records. Fixed, parameterised, read-only queries. |
-| `GET /api/evaluation` | Parses `docs/EVALUATION_FINAL_LIVE_20261109.md` (the preferred, final live run) and `docs/EVALUATION_DETERMINISTIC.md`, and merges the ground-truth question text. Older run reports, when present, are returned separately but the Evaluation page does not display them. Each report is classified by the mode recorded inside it, so a deterministic run can never appear as live evidence. |
+| `GET /api/evaluation` | Parses `docs/EVALUATION_LIVE.md` (the preferred, final live run) and `docs/EVALUATION_DETERMINISTIC.md`, and merges the ground-truth question text. Older run reports, when present, are returned separately but the Evaluation page does not display them. Each report is classified by the mode recorded inside it, so a deterministic run can never appear as live evidence. |
 | `GET /api/auth/session`, `POST /api/auth/login`, `POST /api/auth/logout` | Optional reviewer access (access-code mode): whether a code is required and whether this browser has a session; signs in with the shared code (sets an HttpOnly cookie); signs out. Every data endpoint above then answers 401 without a session. When no code is configured (a plain local run, or the open hosted demo) nothing is required. |
 | `GET /api/health` | Booleans and a dataset row count (a minimal `{"status": "ok"}` until signed in when a code is required). |
 
@@ -66,7 +65,6 @@ Vercel (Gemini disabled, no secrets, sample data only) is described in the root 
 
 ```
 frontend/
-├── design-reference/        original Stitch exports (read-only reference)
 ├── public/                  app logo
 ├── src/
 │   ├── api/                 typed client + types mirroring the Python response contracts

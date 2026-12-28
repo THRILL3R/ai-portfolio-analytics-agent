@@ -480,7 +480,7 @@ describe('Evaluation', () => {
   const result = (r: 'PASS' | 'FAIL', generation = 'gemini') => ({ type: 'text2sql', expected_tool: 'sql_query', selected_tool: 'sql_query', generation, rows: '1/1', result: r });
   const DATA: EvalData = {
     deterministic: meta('docs/EVALUATION_DETERMINISTIC.md', 10, 10),
-    live: meta('docs/EVALUATION_FINAL_LIVE_20261109.md', 10, 10, { model: 'gemini-3.5-flash-lite', role: 'final', started: '2026-11-09T20:26:20+05:30' }),
+    live: meta('docs/EVALUATION_LIVE.md', 10, 10, { model: 'gemini-3.5-flash-lite', role: 'final', started: '2026-11-09T20:26:20+05:30' }),
     historical_live: meta('evaluation_report.md', 9, 10, { model: 'gemini-3.5-flash-lite', role: 'historical' }),
     live_subset: meta('docs/EVALUATION_Q7_TARGETED.md', 1, 1),
     live_generation: { sql_questions: 8, by_gemini: 8, fallbacks: 0 },
@@ -498,7 +498,7 @@ describe('Evaluation', () => {
     expect(screen.getAllByText('10 / 10')).toHaveLength(2);   // final live + deterministic
     const finalTile = screen.getByText('Final live Gemini evaluation').closest('.card') as HTMLElement;
     expect(within(finalTile).getByText('10 / 10')).toBeInTheDocument();
-    expect(screen.getByText(/docs\/EVALUATION_FINAL_LIVE_20261109\.md/)).toBeInTheDocument();
+    expect(screen.getByText(/docs\/EVALUATION_LIVE\.md/)).toBeInTheDocument();
     expect(screen.getByText(/8 of 8 SQL questions by Gemini · 0 fallbacks/)).toBeInTheDocument();
     const q7Row = screen.getByText('Technology value per portfolio', { exact: false }).closest('tr') as HTMLElement;
     expect(within(q7Row).getAllByText('PASS')).toHaveLength(2);          // deterministic + final live

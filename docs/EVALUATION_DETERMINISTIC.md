@@ -5,8 +5,8 @@
 | Item | Value |
 |---|---|
 | Evaluation mode | Deterministic (rule-based SQL generation, no API key required) |
-| Run started | 2026-12-28T16:52:04+05:30 |
-| Duration | 1.45 s |
+| Run started | 2026-12-28T17:26:02+05:30 |
+| Duration | 1.31 s |
 | Python | 3.13.16 (Windows) |
 | Ground truth | `ground_truth_dataset.json` (10 questions) |
 | Database | `database\portfolio.db` |
@@ -42,12 +42,12 @@ None. All questions passed.
 
 ### Q1 - PASS
 
-**Question:** How many portfolios do we have in total?
+**Question:** Give me a count of all the portfolios.
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 1308.9 ms
+- Agent time: 1227.3 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -70,12 +70,12 @@ Actual result:
 
 ### Q2 - PASS
 
-**Question:** What are the names of all active portfolios?
+**Question:** Which portfolios are active right now?
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 5.8 ms
+- Agent time: 3.8 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -116,12 +116,12 @@ Actual result:
 
 ### Q3 - PASS
 
-**Question:** Which securities are in the Technology sector?
+**Question:** List the stocks in the Technology sector.
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 8.3 ms
+- Agent time: 3.3 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -158,12 +158,12 @@ Actual result:
 
 ### Q4 - PASS
 
-**Question:** What is the total Assets Under Management (AUM) for portfolios with high target risk level?
+**Question:** How much AUM sits in high-risk portfolios?
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 7.4 ms
+- Agent time: 2.8 ms
 - Ordered comparison: no
 
 Agent SQL:
@@ -186,12 +186,12 @@ Actual result:
 
 ### Q5 - PASS
 
-**Question:** Show me the top 5 holdings by cost basis in the Summit Leaders Fund
+**Question:** List the top 5 Summit Leaders Fund positions ranked by cost basis.
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 15.2 ms
+- Agent time: 3.8 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -226,12 +226,12 @@ Notes:
 
 ### Q6 - PASS
 
-**Question:** What is the average current price of securities in each sector?
+**Question:** By sector, what is the average security price?
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 10.0 ms
+- Agent time: 2.9 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -270,12 +270,12 @@ Notes:
 
 ### Q7 - PASS
 
-**Question:** For each portfolio, show the total value of Technology sector holdings and what percentage it represents of the total portfolio value
+**Question:** How much Technology value does each portfolio hold, and what percent of its total portfolio value is that?
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 15.1 ms
+- Agent time: 5.7 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -316,12 +316,12 @@ Notes:
 
 ### Q8 - PASS
 
-**Question:** Find portfolios that have holdings in more than 5 different sectors and show their diversification metrics
+**Question:** Which portfolios span more than 5 sectors, and how diversified are they?
 
 - Selected tool: `sql_query`
 - Agent status: `success`
 - Generation method: `rule_based`
-- Agent time: 13.8 ms
+- Agent time: 5.1 ms
 - Ordered comparison: yes
 
 Agent SQL:
@@ -348,12 +348,12 @@ Notes:
 
 ### Q9 - PASS
 
-**Question:** What are the sector exposures for the Quantum Systems Fund?
+**Question:** What is the sector allocation for the Quantum Systems Fund?
 
 - Selected tool: `exposure_calculator`
 - Agent status: `success`
 - Generation method: `deterministic`
-- Agent time: 15.1 ms
+- Agent time: 6.8 ms
 
 Expected result:
 
@@ -373,12 +373,12 @@ Notes:
 
 ### Q10 - PASS
 
-**Question:** Calculate the sector exposure breakdown for global horizons
+**Question:** How does the sector mix look for global horizons?
 
 - Selected tool: `exposure_calculator`
 - Agent status: `success`
 - Generation method: `deterministic`
-- Agent time: 16.3 ms
+- Agent time: 6.0 ms
 
 Expected result:
 

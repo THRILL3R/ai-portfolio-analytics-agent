@@ -154,7 +154,7 @@ def _write_root(root: Path, **reports: str) -> None:
         {"id": 9, "type": "exposure_calculator", "question": "Exposure?"},
     ]}), encoding="utf-8")
     paths = {
-        "final": "docs/EVALUATION_FINAL_LIVE_20261109.md",
+        "final": "docs/EVALUATION_LIVE.md",
         "historical": "evaluation_report.md",
         "deterministic": "docs/EVALUATION_DETERMINISTIC.md",
         "targeted": "docs/EVALUATION_Q7_TARGETED.md",
@@ -180,7 +180,7 @@ class TestEvaluationReportSelection(unittest.TestCase):
 
     def test_final_live_report_is_preferred_over_the_historical_one(self):
         data = self.load(final=FINAL_LIVE_REPORT, historical=LIVE_REPORT, deterministic=DETERMINISTIC_REPORT, targeted=SUBSET_REPORT)
-        self.assertEqual(data["live"]["source"], "docs/EVALUATION_FINAL_LIVE_20261109.md")
+        self.assertEqual(data["live"]["source"], "docs/EVALUATION_LIVE.md")
         self.assertEqual((data["live"]["score"], data["live"]["role"]), (10, "final"))
         self.assertEqual(data["historical_live"]["source"], "evaluation_report.md")
         self.assertEqual((data["historical_live"]["score"], data["historical_live"]["role"]), (9, "historical"))
@@ -189,7 +189,7 @@ class TestEvaluationReportSelection(unittest.TestCase):
         # Even when the historical file claims a LATER start time, the final report stays current.
         later_historical = LIVE_REPORT.replace("2026-01-02T10:00:00+00:00", "2027-01-01T10:00:00+00:00")
         data = self.load(final=FINAL_LIVE_REPORT, historical=later_historical)
-        self.assertEqual(data["live"]["source"], "docs/EVALUATION_FINAL_LIVE_20261109.md")
+        self.assertEqual(data["live"]["source"], "docs/EVALUATION_LIVE.md")
         self.assertEqual(data["historical_live"]["source"], "evaluation_report.md")
 
     def test_all_three_results_and_the_targeted_report_stay_distinct(self):
@@ -220,7 +220,7 @@ class TestEvaluationReportSelection(unittest.TestCase):
     def test_a_non_live_report_saved_under_the_final_name_is_not_a_live_result(self):
         data = self.load(final=DETERMINISTIC_REPORT, historical=LIVE_REPORT)
         self.assertEqual(data["live"]["source"], "evaluation_report.md")
-        self.assertEqual(data["deterministic"]["source"], "docs/EVALUATION_FINAL_LIVE_20261109.md")
+        self.assertEqual(data["deterministic"]["source"], "docs/EVALUATION_LIVE.md")
 
     def test_generation_summary_describes_the_current_live_report(self):
         data = self.load(final=FINAL_LIVE_REPORT, historical=LIVE_REPORT)
@@ -330,7 +330,7 @@ class TestApi(unittest.TestCase):
     def test_evaluation_endpoint_serves_ground_truth_questions(self):
         data = self.client.get("/api/evaluation").json()
         self.assertEqual([q["id"] for q in data["questions"]], list(range(1, 11)))
-        self.assertTrue(data["questions"][0]["question"].startswith("How many portfolios"))
+        self.assertTrue(data["questions"][0]["question"].startswith("Give me a count"))
 
     # --- security -----------------------------------------------------------------
     def test_unexpected_host_header_is_rejected(self):

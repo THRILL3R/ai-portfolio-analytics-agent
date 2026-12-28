@@ -97,7 +97,7 @@ cd frontend; npm test; cd ..                                       # 119 tests
 ```
 
 The rule-based path scores [10/10](docs/EVALUATION_DETERMINISTIC.md) on the reference questions. That generator was
-built around them, so this shows the pipeline works, not how well it handles new wording. On the
+written for these eight query types, so this shows the pipeline works, not how well it handles new wording. On the
 [57-question benchmark](docs/BENCHMARK_RULE_BASED.md), which uses its own wording, it scores **17/57**: all 7 exposure
 questions and all 10 that should be refused, and none of the 40 that need new SQL. **Gemini has not been evaluated
 on the current data**; with a valid key, run `scripts\run_benchmark.py --use-llm --runs 3` to measure it (about 180

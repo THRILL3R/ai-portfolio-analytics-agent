@@ -202,7 +202,7 @@ class TestEvaluationRuns(unittest.TestCase):
 
     def test_15_detects_wrong_value_wrong_route_and_wrong_exposure(self):
         def mutate(question, resp):
-            if "Assets Under Management" in question:
+            if "AUM sits" in question:
                 row = resp["result"]["rows"][0]
                 key = next(iter(row))
                 row[key] = row[key] + 1.0
@@ -210,7 +210,7 @@ class TestEvaluationRuns(unittest.TestCase):
                 resp["selected_tool"] = "sql_query"
             if "global horizons" in question:
                 resp["result"]["exposures"][0]["exposure_pct"] += 0.5
-            if "active portfolios" in question:
+            if "are active" in question:
                 resp["result"]["rows"].pop()
             return resp
 
@@ -226,7 +226,7 @@ class TestEvaluationRuns(unittest.TestCase):
         def mutate(question, resp):
             if "global horizons" in question:
                 resp["result"]["exposures"].append({"sector": "Fixed Income", "exposure_pct": 10.0})
-            if "average current price" in question:
+            if "average security price" in question:
                 resp["result"]["rows"].reverse()
             return resp
 
@@ -310,7 +310,7 @@ class TestEvaluationRuns(unittest.TestCase):
 
         report = evaluate.render_report(self._run(_PerturbingAgent(self._deterministic_agent(), mutate)))
         self.assertIn("Overall score: 9/10", report)
-        self.assertIn("### Q5: Show me the top 5 holdings", report)
+        self.assertIn("### Q5: List the top 5 Summit Leaders", report)
         self.assertIn("Row count mismatch: expected 5, got 3", report)
 
     def test_22_cli_deterministic_writes_report(self):

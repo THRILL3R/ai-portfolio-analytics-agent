@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-PREFERRED_LIVE_REPORT = "docs/EVALUATION_FINAL_LIVE_20261109.md"
+PREFERRED_LIVE_REPORT = "docs/EVALUATION_LIVE.md"
 
 CANDIDATE_REPORTS = (
     PREFERRED_LIVE_REPORT,

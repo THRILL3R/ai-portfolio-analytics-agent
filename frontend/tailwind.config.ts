@@ -1,10 +1,10 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Design tokens from the Stitch export (design-reference/portfolio_analytics/DESIGN.md),
+ * Design tokens for the app,
  * with ONE deliberate change: the typeface is Figtree, not Hanken Grotesk.
  *
- * Note: the Stitch HTML applied `font-*` classes (font-family only) where the type scale was
+ * Note: the mock-up HTML applied `font-*` classes (font-family only) where the type scale was
  * intended. Here the scale is exposed as `text-*` utilities (size + line-height + weight +
  * tracking), which is how DESIGN.md defines it.
  */
