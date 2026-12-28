@@ -397,7 +397,7 @@ function Safeguards() {
           <li key={t} className="flex items-start gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-700" aria-hidden="true" /><span>{t}</span></li>
         ))}
       </ul>
-      <p className="mt-4 text-[11px] italic text-text-muted">Analytical result over a supplied sample dataset. Not investment advice.</p>
+      <p className="mt-4 text-[11px] italic text-text-muted">Analytical result only. Not investment advice.</p>
     </section>
   );
 }
@@ -554,7 +554,7 @@ export function Ask() {
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             </form>
-            <p className="pt-1.5 text-center text-[11px] italic text-text-muted">Analytical result over a supplied sample dataset. Not investment advice.</p>
+            <p className="pt-1.5 text-center text-[11px] italic text-text-muted">Analytical result only. Not investment advice.</p>
           </div>
         </section>
 

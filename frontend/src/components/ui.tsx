@@ -125,5 +125,5 @@ export function SegmentedToggle<T extends string>({ value, options, onChange, la
 }
 
 export function Disclaimer() {
-  return <p className="py-3 text-center text-body-sm italic text-text-muted">Analytical result over a supplied sample dataset. Not investment advice.</p>;
+  return <p className="py-3 text-center text-body-sm italic text-text-muted">Analytical result only. Not investment advice.</p>;
 }
