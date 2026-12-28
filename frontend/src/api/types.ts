@@ -43,6 +43,7 @@ export interface SqlResult {
   fallback_used: boolean;
   fallback_reason: string | null;
   query_description: string | null;
+  query_summary?: string | null;
   error: string | null;
   answer_verification?: AnswerVerification;
 }

@@ -72,6 +72,8 @@ def _format_pretty(response: dict) -> str:
             lines.append(f"    ! {mismatch.get('message')}")
         if answer_check.get("unverified_claims"):
             lines.append("    Note: model-written text is NOT verified: " + ", ".join(answer_check["unverified_claims"]))
+        if result.get("query_summary"):
+            lines.append(f"  What was queried: {result['query_summary']}")
         if result.get("query_description"):
             lines.append(f"  Description (model-generated, NOT verified): {result['query_description']}")
 

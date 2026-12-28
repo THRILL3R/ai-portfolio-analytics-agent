@@ -9,6 +9,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from .database import PortfolioDatabase, ReadOnlyQueryError
+from .query_summary import summarise_sql
 from .sql_generator import (
     RuleBasedSQLGenerator,
     GeminiSQLGenerator,
@@ -68,6 +69,8 @@ class SQLQueryTool:
             "fallback_used": fallback_used,
             "fallback_reason": fallback_reason,
             "query_description": query_description,
+            # Derived from the statement that ran, so a reader can check it matches the question.
+            "query_summary": summarise_sql(db_result.get("sql"), query_parameters),
             "error": error,
         }
 

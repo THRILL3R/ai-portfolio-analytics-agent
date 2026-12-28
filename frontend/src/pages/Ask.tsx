@@ -176,6 +176,9 @@ function AnswerCard({ ex, selected, canSelect, onSelect, onRetry, onSuggest }: {
           {r.status === 'success' && isSql(r) && (
             <>
               <p className="text-headline-sm text-text-primary">{r.result.answer_verification?.summary || 'Result for your question'}</p>
+              {r.result.query_summary && (
+                <p className="mt-1 text-body-sm text-indigo-800"><span className="font-semibold">What was queried:</span> {r.result.query_summary}</p>
+              )}
               {r.result.query_description && (
                 <p className="mb-4 mt-1 text-body-sm text-text-muted"><span className="font-semibold">Model-generated description (not verified):</span> {r.result.query_description}</p>
               )}
